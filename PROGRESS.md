@@ -124,3 +124,5 @@ Phase 7 covers holdings, portfolio and P&L, settings, and reset.
 ### Manufactured trend dataset · 2026-12-02
 
 Replaced the six classroom examples with all 13 rows from `soly_trends.csv`. The fixture preserves the source fields and timestamp gaps, anchoring the newest row to page load for repeatable recency tests. With user approval, the full AMLO trend title was kept and its token suggestion shortened to **AMLO Masacres (AMLO)**. An extra comparison checked every imported field against the CSV. All 42 tests and the type-checked production build passed, and Vite served the updated fixture.
+
+The user reported that Monitor appeared while signed out. Monitor now opens after Phantom signature verification and local wallet loading, and its timer stops when the session ends. Headless Chrome verified the hidden state before and during sign-in, all 13 trends and assisted deployment selection after sign-in, and the hidden state after disconnect. All 43 tests and the type-checked production build passed.

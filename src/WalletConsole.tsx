@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { CreatorAllocationSetting } from './CreatorAllocationSetting'
 import { DeploymentConsole, type DeploymentSelection } from './DeploymentConsole'
+import { TrendMonitor } from './TrendMonitor'
 import { devnetExplorer, devnetRpc, WalletError } from './core/blockchain/network'
 import { exportWallet, loadOrCreateAccount, readHistory, recordKey, saveHistory, type LocalAccount, type WalletRecord } from './core/storage/account'
 import { readCreatorPercent } from './core/storage/settings'
@@ -10,6 +11,7 @@ import { formatSol } from './core/wallet/amount'
 import { authenticatePhantom, getPhantom, requireCurrentAccount } from './core/wallet/phantom'
 import { withdraw } from './core/wallet/withdrawal'
 import { sessionMarkets } from './core/market/runtime'
+import { TREND_UPDATE_MS, trendMonitor, type TrendSelection } from './core/trends/monitor'
 
 function errorText(error: unknown, fallback: string) {
   return error instanceof WalletError ? error.message : fallback
@@ -25,8 +27,10 @@ interface DeploymentProps {
   setDeploymentBusy: (busy: boolean) => void
 }
 
-export function WalletConsole({ selectedTrend, setDeploymentBusy }: DeploymentProps) {
+export function WalletConsole() {
   const [session, setSession] = useState<Session>()
+  const [selectedTrend, setSelectedTrend] = useState<DeploymentSelection>()
+  const [deploymentBusy, setDeploymentBusy] = useState(false)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
   const epoch = useRef(0)
@@ -42,23 +46,32 @@ export function WalletConsole({ selectedTrend, setDeploymentBusy }: DeploymentPr
   useEffect(() => {
     if (!activeOwner) return
     const deactivate = sessionMarkets.activate(activeOwner)
-    const timer = window.setInterval(sessionMarkets.tick, 100)
+    const marketTimer = window.setInterval(sessionMarkets.tick, 100)
+    const monitorTimer = window.setInterval(trendMonitor.tick, TREND_UPDATE_MS)
     return () => {
       deactivate()
-      window.clearInterval(timer)
+      window.clearInterval(marketTimer)
+      window.clearInterval(monitorTimer)
     }
   }, [activeOwner])
 
   useEffect(() => {
-    if (selectedTrend) {
-      const section = document.getElementById(activeOwner ? 'assisted-deployment' : 'wallet-title')
-      section?.scrollIntoView({ block: 'nearest' })
+    if (selectedTrend && activeOwner) {
+      document.getElementById('assisted-deployment')?.scrollIntoView({ block: 'nearest' })
     }
   }, [selectedTrend, activeOwner])
+
+  function selectTrend(trend: TrendSelection) {
+    setSelectedTrend(previous => ({
+      id: trend.id, title: trend.title, suggestions: trend.suggestions, revision: (previous?.revision ?? 0) + 1,
+    }))
+    trendMonitor.logDeployment(`Selected ${trend.title} for deployment.`)
+  }
 
   function endSession(notice: string) {
     epoch.current += 1
     setSession(undefined)
+    setSelectedTrend(undefined)
     setMessage(notice)
   }
 
@@ -121,17 +134,17 @@ export function WalletConsole({ selectedTrend, setDeploymentBusy }: DeploymentPr
   }
 
   return (
-    <section aria-labelledby="wallet-title">
-      <h2 id="wallet-title">Wallet</h2>
-      <p><strong>Devnet only.</strong> Soly stores its disposable execution and treasury private keys unencrypted in this browser. Use only devnet SOL.</p>
-      {message && <p role="status">{message}</p>}
-      {session
-        ? <AccountWallets session={session} disconnect={disconnect} selectedTrend={selectedTrend} setDeploymentBusy={setDeploymentBusy} />
-        : <>
-          {selectedTrend && <p>Connect Phantom to deploy from {selectedTrend.title}.</p>}
-          <button type="button" onClick={signIn} disabled={busy}>Connect Phantom</button>
-        </>}
-    </section>
+    <>
+      {session && <TrendMonitor onDeploy={selectTrend} deploymentBusy={deploymentBusy} />}
+      <section aria-labelledby="wallet-title">
+        <h2 id="wallet-title">Wallet</h2>
+        <p><strong>Devnet only.</strong> Soly stores its disposable execution and treasury private keys unencrypted in this browser. Use only devnet SOL.</p>
+        {message && <p role="status">{message}</p>}
+        {session
+          ? <AccountWallets session={session} disconnect={disconnect} selectedTrend={selectedTrend} setDeploymentBusy={setDeploymentBusy} />
+          : <button type="button" onClick={signIn} disabled={busy}>Connect Phantom</button>}
+      </section>
+    </>
   )
 }
 
