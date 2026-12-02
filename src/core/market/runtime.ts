@@ -4,13 +4,18 @@ import { TOKEN_SUPPLY } from '../deployment/token'
 import { INITIAL_RESERVES, priceInSol, quoteCurve, type CurveQuote, type Reserves } from './curve'
 
 const profiles = {
-  bullish: { buyChance: 0.72, buy: [180, 620], sell: [150, 500], delay: [1800, 4500] },
-  stagnant: { buyChance: 0.50, buy: [80, 240], sell: [80, 240], delay: [2800, 5800] },
-  declining: { buyChance: 0.27, buy: [100, 300], sell: [140, 550], delay: [2500, 5300] },
+  bullish: { buyChance: 0.72, buyBps: [180, 780], sellBps: [180, 650], delay: [1800, 4500] },
+  stagnant: { buyChance: 0.50, buyBps: [150, 650], sellBps: [150, 650], delay: [2800, 5800] },
+  declining: { buyChance: 0.27, buyBps: [140, 550], sellBps: [220, 900], delay: [2500, 5300] },
 } as const
 
 export const GRADUATION_RAISE = 8_500_000_000n
 export const GRADUATED_FREQUENCY_MULTIPLIER = 4
+const LARGE_TRADE_CHANCE = 0.28
+const LARGE_TRADE_BPS = [1_200, 2_800] as const
+const LAUNCH_BUY_BPS = [450, 1_400] as const
+const LAUNCH_SELL_BPS = [350, 900] as const
+const MAX_SIZING_RESERVE = 10n * INITIAL_RESERVES.sol
 const MAX_EVENTS = 120
 type Profile = keyof typeof profiles
 type EventOrigin = { source: 'simulated' } | { source: 'settled'; signature: Signature }
@@ -142,12 +147,14 @@ export function createMarketRuntime(random = Math.random, now = Date.now) {
       const launch = time < initialBiasUntil
       const settings = profiles[profile]
       const buying = random() < (launch ? 0.78 : settings.buyChance)
-      const budget = BigInt(between(buying
-        ? (launch ? [240, 720] : settings.buy)
-        : (launch ? [100, 380] : settings.sell))) * 1_000_000n
-      const desired = buying ? budget : reserves.tokens * budget / reserves.sol
-      const sellLimit = reserves.tokens / 8n
-      const input = !buying && desired > sellLimit ? sellLimit : desired
+      const usualSize = buying
+        ? (launch ? LAUNCH_BUY_BPS : settings.buyBps)
+        : (launch ? LAUNCH_SELL_BPS : settings.sellBps)
+      const size = random() < LARGE_TRADE_CHANCE ? LARGE_TRADE_BPS : usualSize
+      // Scale synthetic sizes with liquidity but cap the sizing reserve to limit runaway growth.
+      const sizingReserve = reserves.sol > MAX_SIZING_RESERVE ? MAX_SIZING_RESERVE : reserves.sol
+      const budget = sizingReserve * BigInt(between(size)) / 10_000n
+      const input = buying ? budget : reserves.tokens * budget / reserves.sol
       let quote: CurveQuote
       try {
         quote = quoteCurve(reserves, buying ? 'buy' : 'sell', input)

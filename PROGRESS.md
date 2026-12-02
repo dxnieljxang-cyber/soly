@@ -93,3 +93,7 @@ Phase 5 passed on `codex/phase-5`. Each mint runs independently with a randomly 
 | Headless Chrome at `http://127.0.0.1:5173/soly/` | With a mock Phantom provider and two fixture mints, Chrome rendered the live canvas price line. It verified that both markets kept their counts when switching tokens and that reviewing a quote paused only that mint. The check submitted no transaction. |
 
 No manual action is required for this phase. Phase 6 adds preloaded trends, filters and assisted deployment and awaits approval.
+
+### Volatility adjustment · 2026-12-01
+
+Simulated order sizes now scale with virtual liquidity, with a cap based on 30 virtual SOL. A 28% chance of a larger order applies to both buys and sells. Seeded tests verify sharp upward and downward price changes before and after graduation, along with the sizing cap. All 34 tests, TypeScript checks and the production build passed.

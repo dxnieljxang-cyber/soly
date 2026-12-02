@@ -61,6 +61,46 @@ test('the launch bias and later profile produce different directions with the sa
   expect(runtime.snapshot(stagnant)?.events.at(-1)?.quote.direction).toBe('buy')
 })
 
+test.each([false, true])('larger simulated trades make sharp moves in both directions (graduated: %s)', graduated => {
+  let time = 0
+  const draws: number[] = []
+  const runtime = createMarketRuntime(() => draws.shift() ?? 0.50, () => time)
+  const key = runtime.register('owner', 'mint')
+  runtime.activate('owner')
+  if (graduated) runtime.applySettled(key, quoteCurve(runtime.read(key), 'buy', GRADUATION_RAISE), receipt)
+  const originalPrice = priceInSol(runtime.read(key))
+
+  draws.push(0.10, 0.10, 0.50)
+  time += 6_000
+  runtime.tick()
+  const peak = priceInSol(runtime.read(key))
+  expect(peak).toBeGreaterThan(originalPrice * 1.4)
+  expect(runtime.snapshot(key)?.events.at(-1)).toMatchObject({ source: 'simulated', quote: { direction: 'buy' } })
+
+  draws.push(0.99, 0.10, 0.50)
+  time += 6_000
+  runtime.tick()
+  expect(priceInSol(runtime.read(key))).toBeLessThan(peak * 0.72)
+  expect(runtime.snapshot(key)?.events.at(-1)).toMatchObject({ source: 'simulated', quote: { direction: 'sell' } })
+  expect(runtime.read(key).sol).toBeGreaterThan(0n)
+  expect(runtime.read(key).tokens).toBeGreaterThan(0n)
+})
+
+test('the sizing cap limits large buys when virtual liquidity grows', () => {
+  let time = 0
+  const draws: number[] = []
+  const runtime = createMarketRuntime(() => draws.shift() ?? 0.50, () => time)
+  const key = runtime.register('owner', 'mint')
+  runtime.activate('owner')
+  runtime.applySettled(key, quoteCurve(runtime.read(key), 'buy', 97_000_000_000n), receipt)
+
+  draws.push(0.10, 0.10, 0.99)
+  time += 6_000
+  runtime.tick()
+  expect(runtime.snapshot(key)?.events.at(-1)?.quote.solAmount).toBeLessThanOrEqual(8_400_000_000n)
+  expect(runtime.snapshot(key)?.events.at(-1)?.quote.solAmount).toBeGreaterThan(8_000_000_000n)
+})
+
 test('accepted events drive the chart, volume, liquidity and market cap', () => {
   let time = 0
   const runtime = createMarketRuntime(randomFrom(19), () => time)
