@@ -64,7 +64,7 @@ Phase 3 passed on `codex/phase-3`. The test console reviews the name, ticker, al
 
 ## Phase 4 checkpoint · 2026-12-01
 
-The Phase 4 implementation on `codex/phase-4` is ready for a funded Chrome check. The test console quotes buys and sells from virtual reserves using integer base units. Both real transfers use one transaction signed by execution and treasury. Soly verifies both finalized balance changes and the fee before advancing the virtual reserves and saving a receipt.
+Phase 4 passed on `codex/phase-4`. The test console quotes buys and sells from virtual reserves using integer base units. Both real transfers use one transaction signed by execution and treasury. Soly verifies both finalized balance changes and the fee before advancing the virtual reserves and saving a receipt.
 
 | Check | Result |
 | --- | --- |
@@ -74,4 +74,13 @@ The Phase 4 implementation on `codex/phase-4` is ready for a funded Chrome check
 | Headless Chrome | Reviewed a 0.01 SOL buy and a 25% sale with mock account balances and live devnet fee quotes. No trade was submitted. |
 | Read-only devnet simulation | The verified Phase 3 mint simulated a 0.01 SOL buy successfully. Both simulated SOL and SPL balances matched the quote, including the 0.00001 SOL fee. The treasury had 0 devnet SOL, so the sale was blocked before simulation. |
 
-The live gate is pending. Fund the treasury and send the confirmed buy and sell Explorer links from the README check. Phase 5 follows verified live settlement.
+## Live treasury settlement verification
+
+The public Solana devnet RPC verified both finalized trades. Each transaction contains one SOL transfer and one checked SPL transfer, signed by the execution and treasury wallets. The execution wallet paid a 0.00001 SOL fee on each trade. The transfer amounts match the reserve formula in both directions.
+
+- Buy at slot 528531411. The execution wallet paid 0.01 SOL and received 3,322,259.136212 tokens. It then held 53,322,259.136212 tokens, including the original 50 million creator tokens. [Buy receipt](https://explorer.solana.com/tx/3p584R9whhwdokwprDJJaEXaFm3V191JhxMze6Mzqs1tK5AgL6uQZi6Yu7hhJtURu2ec6kiHciJs6g4ctajFgMFK?cluster=devnet)
+- Sell at slot 528531518. The execution wallet sold 25% of its full holding, or 13,330,564.784053 tokens, for 0.039727396 SOL from the treasury. After both trades and fees, the execution wallet had 0.029707396 SOL more and 10,008,305.647841 fewer tokens than before the buy. [Sell receipt](https://explorer.solana.com/tx/2yh5vutnBUb31UnFBaKe5z1gafvKPsTZVXq7pzvJmUoiNvgoJizBpRdophbDDkquKfTgkX2CKoQmXNdsB3geMRiE?cluster=devnet)
+
+## Next phase
+
+Phase 5 is the randomized market runtime and simulated graduation. It awaits approval.
