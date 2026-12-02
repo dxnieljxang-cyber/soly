@@ -2,6 +2,7 @@ import { createKeyPairSignerFromBytes, generateKeyPairSigner, getBase58Decoder, 
 import { expect, test, vi } from 'vitest'
 import { assertDevnet, DEVNET_GENESIS_HASH } from '../blockchain/network'
 import { exportWallet, loadOrCreateAccount, readHistory, saveHistory } from '../storage/account'
+import { readCreatorPercent, saveCreatorPercent } from '../storage/settings'
 import { formatSol, parseSol } from './amount'
 import { authenticatePhantom, type PhantomProvider } from './phantom'
 import { parseDestination, validateWithdrawalFunds } from './withdrawal'
@@ -81,6 +82,17 @@ test('wallets and confirmed history persist separately for each Phantom account'
   await saveHistory(storage, locks, a, [record, record])
   expect(readHistory(storage, reopened)).toEqual([record])
   expect(readHistory(storage, b)).toEqual([])
+})
+
+test('creator allocation defaults to five percent and saves independently per account', async () => {
+  const storage = storageFixture()
+  const first = (await generateKeyPairSigner()).address
+  const second = (await generateKeyPairSigner()).address
+  expect(readCreatorPercent(storage, first)).toBe('5')
+  expect(saveCreatorPercent(storage, first, ' 7.5 ')).toBe('7.5')
+  expect(() => saveCreatorPercent(storage, first, '100')).toThrow('allocation')
+  expect(readCreatorPercent(storage, first)).toBe('7.5')
+  expect(readCreatorPercent(storage, second)).toBe('5')
 })
 
 test('invalid stored keys fail closed before creating replacement funding addresses', async () => {

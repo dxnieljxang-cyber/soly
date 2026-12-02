@@ -1,6 +1,6 @@
 # Soly
 
-Soly is a classroom prototype for assisted SPL token deployment and simulated markets on Solana devnet. The test console covers Phantom sign-in, disposable devnet wallets, SPL deployment, treasury settlement and live simulated markets.
+Soly is a classroom prototype for assisted SPL token deployment and simulated markets on Solana devnet. The test console covers sample trend discovery, Phantom sign-in, disposable devnet wallets, SPL deployment, treasury settlement and live simulated markets.
 
 ## Run locally
 
@@ -37,7 +37,7 @@ Wallets are stored per browser origin and Phantom account. Keep using the same l
 ## Phase 3 live check
 
 1. Open [the same local console used in Phase 2](http://127.0.0.1:5173/soly/) and sign in with the same Phantom account so the funded execution wallet is available.
-2. Under **Deploy SPL token**, enter a name such as `Campus Demo` and ticker `CAMP`. Leave creator allocation at **5%** and click **Review deployment**. Check that the execution balance covers the displayed estimate.
+2. Choose **Deploy** on a sample trend in Monitor. In **Assisted SPL deployment**, enter a name such as `Campus Demo` and ticker `CAMP`. With creator allocation set to **5%** in Developer settings, click **Review deployment** and check that the execution balance covers the estimate.
 3. Click **Confirm devnet deployment** once and keep the tab open. Soly signs with its execution and mint keys. Phantom approval is only needed for sign-in.
 4. Wait for **Deployment finalized**. The receipt should show a supply of **1 billion** with **6 decimals**, **50 million** tokens in the creator account, **950 million** in the treasury account, revoked mint authority and disabled freeze authority. Share the public deployment signature link for an independent check.
 
@@ -58,5 +58,13 @@ The execution wallet pays the network fee. The treasury needs real devnet SOL fo
 3. A market graduates at **8.5 net virtual SOL raised** above its **3 SOL** starting reserve. The progress bar stays full, and simulated trades are scheduled roughly four times as often.
 
 Market history lives in the current browser session. Reloading starts fresh markets and keeps confirmed trades in local history. The feed labels simulated events and links settled trades to devnet Explorer.
+
+## Phase 6 assisted deployment demo
+
+1. Open **Monitor**. All six sample trends are visible by default. Try entering `coffee campus` as keywords, or filter by tweet count, growth or time window. **Recent trends** jumps to an entry in the filtered list. **Stop monitoring** pauses the simulated count updates.
+2. Click **Deploy** on a trend. Sign in with Phantom if prompted, then select a suggested name and ticker or edit them in the assisted deployment form. Set the allocation under **Wallet → Developer settings**.
+3. Click **Review deployment** to see the allocations and live fee estimate. **Confirm devnet deployment** submits the atomic mint transaction. The Monitor activity feed shows the deployment status and the console shows the finalized receipt.
+
+The editable dataset is in [fixture.ts](src/core/trends/fixture.ts). Ages are relative to page load, and the displayed growth percentage uses each fixture's baseline tweet count. Multiple keyword terms must all match the trend's title, hashtags or keywords.
 
 See [PROGRESS.md](PROGRESS.md) for the checkpoint and remaining validation.

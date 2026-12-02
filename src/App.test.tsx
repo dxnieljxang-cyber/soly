@@ -8,4 +8,6 @@ test('renders the test console with its devnet configuration', () => {
   expect(html).toContain('<h1>Soly Test Console</h1>')
   expect(html).toContain('<dd>Solana devnet</dd>')
   expect(html).toContain('https://api.devnet.solana.com')
+  expect(html).toContain('Sample Twitter trends')
+  expect(html).toContain('6 of 6 trends')
 })

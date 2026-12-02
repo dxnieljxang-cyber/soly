@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { DeploymentConsole } from './DeploymentConsole'
+import { CreatorAllocationSetting } from './CreatorAllocationSetting'
+import { DeploymentConsole, type DeploymentSelection } from './DeploymentConsole'
 import { devnetExplorer, devnetRpc, WalletError } from './core/blockchain/network'
 import { exportWallet, loadOrCreateAccount, readHistory, recordKey, saveHistory, type LocalAccount, type WalletRecord } from './core/storage/account'
+import { readCreatorPercent } from './core/storage/settings'
+import { DEFAULT_CREATOR_PERCENT } from './core/deployment/token'
 import { readBalances, readRecentActivity } from './core/wallet/activity'
 import { formatSol } from './core/wallet/amount'
 import { authenticatePhantom, getPhantom, requireCurrentAccount } from './core/wallet/phantom'
@@ -17,7 +20,12 @@ interface Session {
   requireCurrent: () => void
 }
 
-export function WalletConsole() {
+interface DeploymentProps {
+  selectedTrend?: DeploymentSelection
+  setDeploymentBusy: (busy: boolean) => void
+}
+
+export function WalletConsole({ selectedTrend, setDeploymentBusy }: DeploymentProps) {
   const [session, setSession] = useState<Session>()
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
@@ -40,6 +48,13 @@ export function WalletConsole() {
       window.clearInterval(timer)
     }
   }, [activeOwner])
+
+  useEffect(() => {
+    if (selectedTrend) {
+      const section = document.getElementById(activeOwner ? 'assisted-deployment' : 'wallet-title')
+      section?.scrollIntoView({ block: 'nearest' })
+    }
+  }, [selectedTrend, activeOwner])
 
   function endSession(notice: string) {
     epoch.current += 1
@@ -111,14 +126,26 @@ export function WalletConsole() {
       <p><strong>Devnet only.</strong> Soly stores its disposable execution and treasury private keys unencrypted in this browser. Use only devnet SOL.</p>
       {message && <p role="status">{message}</p>}
       {session
-        ? <AccountWallets session={session} disconnect={disconnect} />
-        : <button type="button" onClick={signIn} disabled={busy}>Connect Phantom</button>}
+        ? <AccountWallets session={session} disconnect={disconnect} selectedTrend={selectedTrend} setDeploymentBusy={setDeploymentBusy} />
+        : <>
+          {selectedTrend && <p>Connect Phantom to deploy from {selectedTrend.title}.</p>}
+          <button type="button" onClick={signIn} disabled={busy}>Connect Phantom</button>
+        </>}
     </section>
   )
 }
 
-function AccountWallets({ session, disconnect }: { session: Session; disconnect: () => void }) {
+function AccountWallets({
+  session, disconnect, selectedTrend, setDeploymentBusy,
+}: DeploymentProps & { session: Session; disconnect: () => void }) {
   const { account, requireCurrent } = session
+  const [creatorPercent, setCreatorPercent] = useState(() => {
+    try {
+      return readCreatorPercent(window.localStorage, account.owner)
+    } catch {
+      return DEFAULT_CREATOR_PERCENT
+    }
+  })
   const [balances, setBalances] = useState<Awaited<ReturnType<typeof readBalances>>>()
   const [history, setHistory] = useState<WalletRecord[]>([])
   const [balanceError, setBalanceError] = useState('')
@@ -250,6 +277,7 @@ function AccountWallets({ session, disconnect }: { session: Session; disconnect:
       <p>To deposit, switch Phantom to Solana Devnet and send devnet SOL to this address. Then refresh to load the confirmed deposit.</p>
       <details>
         <summary>Developer settings</summary>
+        <CreatorAllocationSetting owner={account.owner} value={creatorPercent} requireCurrent={requireCurrent} onSave={setCreatorPercent} />
         <h3>Treasury wallet · {balances ? `${formatSol(balances.treasury)} SOL` : 'Balance unavailable'}</h3>
         <p><a href={devnetExplorer('address', treasuryAddress)} target="_blank" rel="noreferrer">{treasuryAddress}</a></p>
         <button type="button" onClick={() => copyAddress(treasuryAddress)}>Copy treasury address</button>
@@ -277,7 +305,8 @@ function AccountWallets({ session, disconnect }: { session: Session; disconnect:
           </li>
         ))}</ul>
       )}
-      <DeploymentConsole account={account} requireCurrent={requireCurrent} refreshWallet={refresh} />
+      <DeploymentConsole account={account} requireCurrent={requireCurrent} refreshWallet={refresh} selectedTrend={selectedTrend}
+        creatorPercent={creatorPercent} setDeploymentBusy={setDeploymentBusy} />
     </>
   )
 }

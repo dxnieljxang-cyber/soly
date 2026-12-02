@@ -19,17 +19,22 @@ export const TOKEN_DECIMALS = 6
 export const TOKEN_SUPPLY = 1_000_000_000n * 10n ** BigInt(TOKEN_DECIMALS)
 export const DEFAULT_CREATOR_PERCENT = '5'
 
-export function validateTokenDraft(nameInput: string, tickerInput: string, percentInput: string) {
-  const name = nameInput.trim()
-  const ticker = tickerInput.trim().toUpperCase()
-  if (!name || name.length > 32) throw new WalletError('Enter a token name between 1 and 32 characters.')
-  if (!/^[A-Z0-9]{1,10}$/.test(ticker)) throw new WalletError('Enter a ticker with 1 to 10 letters or digits.')
+export function parseCreatorAllocation(percentInput: string) {
   const percent = /^(\d{1,3})(?:\.(\d{1,2}))?$/.exec(percentInput.trim())
   if (!percent) throw new WalletError('Enter a creator allocation percentage with up to two decimal places.')
   const allocation = BigInt(percent[1]) * 100n + BigInt((percent[2] ?? '').padEnd(2, '0'))
   if (allocation <= 0n || allocation >= 10_000n) {
     throw new WalletError('Creator allocation must be above 0% and below 100%.')
   }
+  return allocation
+}
+
+export function validateTokenDraft(nameInput: string, tickerInput: string, percentInput: string) {
+  const name = nameInput.trim()
+  const ticker = tickerInput.trim().toUpperCase()
+  if (!name || name.length > 32) throw new WalletError('Enter a token name between 1 and 32 characters.')
+  if (!/^[A-Z0-9]{1,10}$/.test(ticker)) throw new WalletError('Enter a ticker with 1 to 10 letters or digits.')
+  const allocation = parseCreatorAllocation(percentInput)
   const creatorAmount = TOKEN_SUPPLY * allocation / 10_000n
   return { name, ticker, creatorAmount, treasuryAmount: TOKEN_SUPPLY - creatorAmount }
 }

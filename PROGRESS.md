@@ -107,3 +107,16 @@ Before graduation, the three profiles now schedule simulated trades 1.8–2.2 se
 The user's candlestick request supersedes the PRD's line chart format. Soly builds one-second open, high, low and close values from the same accepted trades as the reserves and feed. The chart leaves intervals without trades empty. The larger simulated order chance is now 34%, with a 16–36% sizing range applied to both directions and the existing liquidity cap.
 
 All 37 tests and the type-checked production build passed. Tests covered candle boundaries, retention, and sharper moves before and after graduation. Headless Chrome rendered both green and red candles, verified token switching and quote holds, and observed two pre-graduation updates in about 3.8 seconds.
+
+## Phase 6 checkpoint · 2026-12-02
+
+Phase 6 passed on `codex/phase-6`. Monitor preloads six replaceable sample trends, derives growth from baseline counts, and periodically updates totals and keyword counts. Filters cover tweet count, keywords, growth and recency. The recent trends dropdown and combined activity feed use the same monitor data. Deploying from a trend offers paired name and ticker suggestions, accepts edits, reads the saved per-account creator allocation from Developer settings, and reuses the verified atomic SPL deployment engine.
+
+| Check | Result |
+| --- | --- |
+| `npm run typecheck` | Passed. |
+| `npm test` | 42 tests passed in 10 files, including combined filters, count and keyword updates, fixture suggestions, monitoring controls, allocation isolation and deployment regressions. |
+| `npm run build` | Passed. |
+| Headless Chrome at `http://127.0.0.1:5173/soly/` | Verified all four filters, recent trend options, stop/start behavior, selecting a trend before signing in, editable name/ticker, and a saved 7.5% allocation after reconnect. The live quote showed 0.0020597 SOL total. The unfunded execution wallet was blocked before broadcast. Existing markets and quote holds also passed. |
+
+The six trends are classroom fixtures and can be replaced in `src/core/trends/fixture.ts` when the final dataset arrives. No manual action is required. Phase 7 covers holdings, portfolio and P&L, settings, and reset.
