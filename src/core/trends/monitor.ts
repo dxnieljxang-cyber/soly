@@ -44,18 +44,21 @@ interface MonitorSnapshot {
   readonly activity: readonly ActivityItem[]
 }
 
-export function createTrendMonitor(fixtures: readonly TrendFixture[], now = Date.now, random = Math.random) {
+export function createTrendMonitor(fixtures: readonly TrendFixture[] = trendFixtures, now = Date.now, random = Math.random, monitoring = true) {
   const seeds = new Map(fixtures.map(fixture => [fixture.id, fixture]))
   const listeners = new Set<() => void>()
-  const loadedAt = now()
-  let sequence = 1
-  let state: MonitorSnapshot = {
-    asOf: loadedAt,
-    monitoring: true,
-    trends: fixtures.map(({ minutesAgo, ...trend }) => ({ ...trend, timestamp: loadedAt - minutesAgo * MINUTE }))
-      .sort((left, right) => right.timestamp - left.timestamp),
-    activity: [{ id: sequence, time: loadedAt, source: 'monitor', message: `Preloaded ${fixtures.length} sample trends.` }],
+  let sequence = 0
+
+  function initialSnapshot(monitoring: boolean): MonitorSnapshot {
+    const asOf = now()
+    return {
+      asOf, monitoring,
+      trends: fixtures.map(({ minutesAgo, ...trend }) => ({ ...trend, timestamp: asOf - minutesAgo * MINUTE }))
+        .sort((left, right) => right.timestamp - left.timestamp),
+      activity: [{ id: ++sequence, time: asOf, source: 'monitor', message: `Preloaded ${fixtures.length} sample trends.` }],
+    }
   }
+  let state = initialSnapshot(monitoring)
 
   function update(next: MonitorSnapshot) {
     state = next
@@ -68,6 +71,7 @@ export function createTrendMonitor(fixtures: readonly TrendFixture[], now = Date
 
   return {
     snapshot: () => state,
+    reset() { update(initialSnapshot(state.monitoring)) },
     subscribe(listener: () => void) {
       listeners.add(listener)
       return () => { listeners.delete(listener) }
@@ -107,4 +111,4 @@ export function createTrendMonitor(fixtures: readonly TrendFixture[], now = Date
   }
 }
 
-export const trendMonitor = createTrendMonitor(trendFixtures)
+export type TrendMonitorRuntime = ReturnType<typeof createTrendMonitor>

@@ -87,8 +87,8 @@ async function fixture() {
       }
     },
   } as LockManager
-  const review = async (direction: 'buy' | 'sell') => {
-    prepared = await prepareTrade(rpc, account, token, direction === 'buy' ? { direction, sol: '0.01' } : { direction, percent: 25 })
+  const review = async (direction: 'buy' | 'sell', percent = 25) => {
+    prepared = await prepareTrade(rpc, account, token, direction === 'buy' ? { direction, sol: '0.01' } : { direction, percent })
     return prepared
   }
   return { rpc, locks, account, token, balances, state, sendTransaction, review }
@@ -111,6 +111,17 @@ test('buy and sell encode reciprocal SOL and checked SPL transfers', async () =>
     expect(parsedSpl.accounts.destination.address).toBe(buying ? accounts.creatorToken : accounts.treasuryToken)
     expect(parsedSpl.data).toMatchObject({ decimals: 6, amount: quote.tokenAmount })
   }
+})
+
+test('sell-all settles the full verified balance in one atomic transaction', async () => {
+  const service = await fixture()
+  service.balances.treasurySol = 500_000_000n
+  const prepared = await service.review('sell', 100)
+  const result = await settleTrade({ ...service, prepared, onPending: vi.fn(), requireCurrent: () => {} })
+  expect(result.receipt.tokenAmount).toBe(starting.executionTokens.toString())
+  expect(result.balances.executionTokens).toBe(0n)
+  expect(result.balances.treasuryTokens).toBe(starting.executionTokens + starting.treasuryTokens)
+  expect(service.sendTransaction).toHaveBeenCalledTimes(1)
 })
 
 test('funds checks enforce both SOL balances, token inventories, rent and execution-paid fees', () => {

@@ -10,31 +10,42 @@ import {
   type PreparedTrade, type TradeReceipt,
 } from './core/settlement/trade'
 import type { LocalAccount } from './core/storage/account'
-import { readTrades, saveTrade } from './core/storage/trades'
 import { formatSol } from './core/wallet/amount'
 
 const QUOTE_REVIEW_MS = 30_000
 
 interface Props {
-  tokens: DeploymentReceipt[]
+  tokens: readonly DeploymentReceipt[]
   account: LocalAccount
   requireCurrent: () => void
   refreshWallet: () => Promise<void>
+  onBusy: (busy: boolean) => void
+  onSettled: (receipt: TradeReceipt, tokens: bigint) => void
 }
 
-export function TradeConsole({ tokens, account, requireCurrent, refreshWallet }: Props) {
-  const [mint, setMint] = useState(tokens[0].mint)
-  const [busy, setBusy] = useState(false)
-  const selected = tokens.find(token => token.mint === mint) ?? tokens[0]
+export function TradeConsole({ tokens, account, requireCurrent, refreshWallet, onBusy, onSettled }: Props) {
+  const [mint, setMint] = useState<DeploymentReceipt['mint']>()
+  const [lockedToken, setLockedToken] = useState<DeploymentReceipt>()
+  const selected = lockedToken ?? tokens.find(token => token.mint === mint) ?? tokens[0]
+  if (!selected) return null
+  const options = tokens.some(token => token.mint === selected.mint) ? tokens : [...tokens, selected]
+  const busy = lockedToken !== undefined
+
+  function setBusy(active: boolean) {
+    setLockedToken(active ? selected : undefined)
+    onBusy(active)
+  }
+
   return (
     <section aria-labelledby="trade-title">
       <h2 id="trade-title">Trade on devnet</h2>
       <p>Quotes use virtual reserves. Each confirmed trade exchanges real devnet SOL and SPL tokens with the treasury.</p>
       <label>Token <select value={selected.mint} disabled={busy} onChange={event => setMint(tokens.find(token => token.mint === event.target.value)?.mint ?? selected.mint)}>
-        {tokens.map(token => <option value={token.mint} key={token.mint}>{token.name} ({token.ticker}) · {token.mint.slice(0, 8)}</option>)}
+        {options.map(token => <option value={token.mint} key={token.mint}>{token.name} ({token.ticker}) · {token.mint.slice(0, 8)}</option>)}
       </select></label>
       <MarketPreview market={marketKey(account.owner, selected.mint)} ticker={selected.ticker} />
-      <TradePanel key={selected.mint} token={selected} account={account} requireCurrent={requireCurrent} refreshWallet={refreshWallet} busy={busy} setBusy={setBusy} />
+      <TradePanel key={selected.mint} token={selected} account={account} requireCurrent={requireCurrent} refreshWallet={refreshWallet}
+        busy={busy} setBusy={setBusy} onSettled={onSettled} />
     </section>
   )
 }
@@ -46,9 +57,10 @@ interface PanelProps {
   refreshWallet: () => Promise<void>
   busy: boolean
   setBusy: (busy: boolean) => void
+  onSettled: Props['onSettled']
 }
 
-function TradePanel({ token, account, requireCurrent, refreshWallet, busy, setBusy }: PanelProps) {
+function TradePanel({ token, account, requireCurrent, refreshWallet, busy, setBusy, onSettled }: PanelProps) {
   const [direction, setDirection] = useState<TradeDirection>('buy')
   const [amount, setAmount] = useState('0.01')
   const [percent, setPercent] = useState(25)
@@ -57,8 +69,6 @@ function TradePanel({ token, account, requireCurrent, refreshWallet, busy, setBu
   const [status, setStatus] = useState('')
   const [balanceError, setBalanceError] = useState('')
   const [signature, setSignature] = useState('')
-  const [receipts, setReceipts] = useState<TradeReceipt[]>([])
-  const [historyError, setHistoryError] = useState('')
   const [blocked, setBlocked] = useState(false)
   const pending = useRef(false)
   const releaseReview = useRef<() => void>(undefined)
@@ -78,11 +88,6 @@ function TradePanel({ token, account, requireCurrent, refreshWallet, busy, setBu
 
   useEffect(() => {
     void refreshBalances()
-    try {
-      setReceipts(readTrades(window.localStorage, account.owner).filter(receipt => receipt.mint === token.mint))
-    } catch {
-      setHistoryError('Soly could not load this token’s saved trades.')
-    }
   }, [account, token])
 
   function clearReview() {
@@ -146,13 +151,9 @@ function TradePanel({ token, account, requireCurrent, refreshWallet, busy, setBu
         },
       })
       setBalances(result.balances)
-      setReceipts(previous => [result.receipt, ...previous])
-      setStatus('Trade finalized. Soly verified both transfers and the network fee.')
-      try {
-        saveTrade(window.localStorage, account.owner, result.receipt)
-      } catch {
-        setHistoryError('Soly could not save this trade in this browser. Copy its Explorer link.')
-      }
+      setSignature('')
+      setStatus('')
+      onSettled(result.receipt, result.balances.executionTokens)
     } catch (error) {
       if (error instanceof SettlementVerificationError) setBlocked(true)
       const fallback = submitted ? 'Review the Explorer transaction before trading again.' : 'Soly could not prepare this trade. Review the quote again.'
@@ -198,23 +199,15 @@ function TradePanel({ token, account, requireCurrent, refreshWallet, busy, setBu
               ))}</p>
           ) : (
             <p><label>Share of execution token balance <select value={percent} disabled={busy || blocked} onChange={event => setPercent(Number(event.target.value))}>
-              {[25, 50, 75, 100].map(value => <option key={value} value={value}>{value}%</option>)}
+              {[25, 50, 75, 100].map(value => <option key={value} value={value}>{value}%{value === 100 ? ' (sell all)' : ''}</option>)}
             </select></label></p>
           )}
           <p><button type="submit" disabled={busy || blocked}>Review {direction}</button></p>
         </form>
       )}
       {status && <p role="status">{status}</p>}
-      {signature && !receipts.some(receipt => receipt.signature === signature) &&
+      {signature &&
         <p><a href={devnetExplorer('tx', signature)} target="_blank" rel="noreferrer">View trade on devnet Explorer</a></p>}
-      {historyError && <p role="status">{historyError}</p>}
-      {receipts.length > 0 && <>
-        <h3>Confirmed trades</h3>
-        <ul>{receipts.map(receipt => <li key={receipt.signature}>
-          {receipt.direction === 'buy' ? 'Buy' : 'Sell'} · {formatTokens(BigInt(receipt.tokenAmount))} {token.ticker} · {formatSol(BigInt(receipt.solAmount))} SOL
-          {' · '}Fee {formatSol(BigInt(receipt.fee))} SOL · <a href={devnetExplorer('tx', receipt.signature)} target="_blank" rel="noreferrer">Transaction</a>
-        </li>)}</ul>
-      </>}
     </>
   )
 }

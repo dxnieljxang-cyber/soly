@@ -192,6 +192,7 @@ async function settlePreparedTrade({ rpc, prepared, requireCurrent, onPending }:
         throw new SettlementVerificationError('The trade finalized, but Soly could not verify both transfers. Check the Explorer receipt before trading again.')
       }
       sessionMarkets.applySettled(key, quote, signature)
+      sessionMarkets.setExecutionBalance(key, verified.balances.executionTokens)
       return {
         balances: verified.balances,
         receipt: {

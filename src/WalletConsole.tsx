@@ -1,17 +1,22 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import type { Address } from '@solana/kit'
 import { CreatorAllocationSetting } from './CreatorAllocationSetting'
 import { DeploymentConsole, type DeploymentSelection } from './DeploymentConsole'
+import { HoldingsConsole } from './HoldingsConsole'
 import { TrendMonitor } from './TrendMonitor'
 import { devnetExplorer, devnetRpc, WalletError } from './core/blockchain/network'
+import { walletWriteLock } from './core/blockchain/transaction'
 import { exportWallet, loadOrCreateAccount, readHistory, recordKey, saveHistory, type LocalAccount, type WalletRecord } from './core/storage/account'
-import { readCreatorPercent } from './core/storage/settings'
-import { DEFAULT_CREATOR_PERCENT } from './core/deployment/token'
+import { readCreatorPercent, readMonitorSettings, saveMonitorSettings } from './core/storage/settings'
+import { readDeployments } from './core/storage/deployments'
+import { DEFAULT_CREATOR_PERCENT, type DeploymentReceipt } from './core/deployment/token'
 import { readBalances, readRecentActivity } from './core/wallet/activity'
 import { formatSol } from './core/wallet/amount'
 import { authenticatePhantom, getPhantom, requireCurrentAccount } from './core/wallet/phantom'
 import { withdraw } from './core/wallet/withdrawal'
 import { sessionMarkets } from './core/market/runtime'
-import { TREND_UPDATE_MS, trendMonitor, type TrendSelection } from './core/trends/monitor'
+import { trendFixtures } from './core/trends/fixture'
+import { createTrendMonitor, DEFAULT_TREND_FILTERS, TREND_UPDATE_MS, type TrendFilters, type TrendMonitorRuntime, type TrendSelection } from './core/trends/monitor'
 
 function errorText(error: unknown, fallback: string) {
   return error instanceof WalletError ? error.message : fallback
@@ -20,12 +25,16 @@ function errorText(error: unknown, fallback: string) {
 interface Session {
   account: LocalAccount
   requireCurrent: () => void
+  monitor: TrendMonitorRuntime
 }
 
 interface DeploymentProps {
   selectedTrend?: DeploymentSelection
   setDeploymentBusy: (busy: boolean) => void
+  deploymentBusy: boolean
 }
+
+const NO_EXCLUSIONS: ReadonlySet<Address> = new Set()
 
 export function WalletConsole() {
   const [session, setSession] = useState<Session>()
@@ -33,6 +42,8 @@ export function WalletConsole() {
   const [deploymentBusy, setDeploymentBusy] = useState(false)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
+  const [filters, setFilters] = useState(DEFAULT_TREND_FILTERS)
+  const [demoExclusions, setDemoExclusions] = useState(new Map<Address, ReadonlySet<Address>>())
   const epoch = useRef(0)
   const busyRef = useRef(false)
   const unbind = useRef<() => void>(undefined)
@@ -44,16 +55,16 @@ export function WalletConsole() {
   }, [])
 
   useEffect(() => {
-    if (!activeOwner) return
-    const deactivate = sessionMarkets.activate(activeOwner)
+    if (!session) return
+    const deactivate = sessionMarkets.activate(session.account.owner)
     const marketTimer = window.setInterval(sessionMarkets.tick, 100)
-    const monitorTimer = window.setInterval(trendMonitor.tick, TREND_UPDATE_MS)
+    const monitorTimer = window.setInterval(session.monitor.tick, TREND_UPDATE_MS)
     return () => {
       deactivate()
       window.clearInterval(marketTimer)
       window.clearInterval(monitorTimer)
     }
-  }, [activeOwner])
+  }, [session])
 
   useEffect(() => {
     if (selectedTrend && activeOwner) {
@@ -65,13 +76,23 @@ export function WalletConsole() {
     setSelectedTrend(previous => ({
       id: trend.id, title: trend.title, suggestions: trend.suggestions, revision: (previous?.revision ?? 0) + 1,
     }))
-    trendMonitor.logDeployment(`Selected ${trend.title} for deployment.`)
+    session?.monitor.logDeployment(`Selected ${trend.title} for deployment.`)
+  }
+
+  function resetDemo(mints: readonly Address[]) {
+    if (!session) return
+    const { account, monitor } = session
+    setDemoExclusions(previous => new Map(previous).set(account.owner, new Set([...(previous.get(account.owner) ?? []), ...mints])))
+    setSelectedTrend(undefined)
+    sessionMarkets.reset(account.owner)
+    monitor.reset()
   }
 
   function endSession(notice: string) {
     epoch.current += 1
     setSession(undefined)
     setSelectedTrend(undefined)
+    setDeploymentBusy(false)
     setMessage(notice)
   }
 
@@ -107,7 +128,10 @@ export function WalletConsole() {
       requireCurrent()
       const account = await loadOrCreateAccount(window.localStorage, navigator.locks, owner)
       requireCurrent()
-      setSession({ account, requireCurrent })
+      const settings = readMonitorSettings(window.localStorage, owner)
+      setFilters(settings.filters)
+      const monitor = createTrendMonitor(trendFixtures, Date.now, Math.random, settings.monitoring)
+      setSession({ account, requireCurrent, monitor })
       setMessage('')
     } catch (error) {
       if (epoch.current === attempt) setMessage(errorText(error, 'Phantom sign-in did not finish. Open Phantom and try again.'))
@@ -135,13 +159,16 @@ export function WalletConsole() {
 
   return (
     <>
-      {session && <TrendMonitor onDeploy={selectTrend} deploymentBusy={deploymentBusy} />}
+      {session && <TrendMonitor monitor={session.monitor} filters={filters} setFilters={setFilters}
+        onDeploy={selectTrend} deploymentBusy={deploymentBusy} />}
       <section aria-labelledby="wallet-title">
         <h2 id="wallet-title">Wallet</h2>
         <p><strong>Devnet only.</strong> Soly stores its disposable execution and treasury private keys unencrypted in this browser. Use only devnet SOL.</p>
         {message && <p role="status">{message}</p>}
         {session
-          ? <AccountWallets session={session} disconnect={disconnect} selectedTrend={selectedTrend} setDeploymentBusy={setDeploymentBusy} />
+          ? <AccountWallets key={session.account.owner} session={session} disconnect={disconnect} selectedTrend={selectedTrend}
+              setDeploymentBusy={setDeploymentBusy} deploymentBusy={deploymentBusy} filters={filters}
+              excludedMints={demoExclusions.get(session.account.owner) ?? NO_EXCLUSIONS} onReset={resetDemo} />
           : <button type="button" onClick={signIn} disabled={busy}>Connect Phantom</button>}
       </section>
     </>
@@ -149,9 +176,15 @@ export function WalletConsole() {
 }
 
 function AccountWallets({
-  session, disconnect, selectedTrend, setDeploymentBusy,
-}: DeploymentProps & { session: Session; disconnect: () => void }) {
-  const { account, requireCurrent } = session
+  session, disconnect, selectedTrend, setDeploymentBusy, deploymentBusy, filters, excludedMints, onReset,
+}: DeploymentProps & {
+  session: Session
+  disconnect: () => void
+  filters: TrendFilters
+  excludedMints: ReadonlySet<Address>
+  onReset: (mints: readonly Address[]) => void
+}) {
+  const { account, requireCurrent, monitor } = session
   const [creatorPercent, setCreatorPercent] = useState(() => {
     try {
       return readCreatorPercent(window.localStorage, account.owner)
@@ -166,14 +199,30 @@ function AccountWallets({
   const [notice, setNotice] = useState('')
   const [signature, setSignature] = useState('')
   const [pending, setPending] = useState(false)
+  const [trading, setTrading] = useState(false)
+  const [resetting, setResetting] = useState(false)
+  const [showResetReview, setShowResetReview] = useState(false)
+  const [settingsStatus, setSettingsStatus] = useState('')
+  const [deployments, setDeployments] = useState<DeploymentReceipt[]>([])
+  const [deploymentError, setDeploymentError] = useState('')
   const [refreshing, setRefreshing] = useState(false)
   const [destination, setDestination] = useState('')
   const [amount, setAmount] = useState('')
   const fetchingBalances = useRef(false)
   const fetchingHistory = useRef(false)
   const withdrawing = useRef(false)
+  const resettingRef = useRef(false)
   const executionAddress = account.execution.signer.address
   const treasuryAddress = account.treasury.signer.address
+  const demoTokens = useMemo(() => deployments.filter(token => !excludedMints.has(token.mint)), [deployments, excludedMints])
+
+  useEffect(() => {
+    try {
+      setDeployments(readDeployments(window.localStorage, account.owner))
+    } catch {
+      setDeploymentError('Soly could not read this account’s saved deployment receipts.')
+    }
+  }, [account.owner])
 
   async function refreshBalances() {
     if (fetchingBalances.current) return
@@ -281,6 +330,38 @@ function AccountWallets({
     }
   }
 
+  function saveMonitorPreferences() {
+    try {
+      requireCurrent()
+      saveMonitorSettings(window.localStorage, account.owner, { filters, monitoring: monitor.snapshot().monitoring })
+      setSettingsStatus('Monitor preferences saved for this wallet.')
+    } catch (error) {
+      setSettingsStatus(errorText(error, 'Soly could not save the Monitor preferences in this browser.'))
+    }
+  }
+
+  async function confirmReset() {
+    if (resettingRef.current || withdrawing.current || deploymentBusy || trading) return
+    resettingRef.current = true
+    setResetting(true)
+    try {
+      await navigator.locks.request(walletWriteLock(executionAddress), { ifAvailable: true }, lock => {
+        if (!lock) throw new WalletError('Wait for the pending wallet transaction to finish, then try resetting again.')
+        requireCurrent()
+        onReset(deployments.map(receipt => receipt.mint))
+      })
+      setShowResetReview(false)
+      setSettingsStatus('Demo reset. Your wallets, settings, balances and confirmed history are preserved.')
+    } catch (error) {
+      setSettingsStatus(errorText(error, 'Soly could not reset the demo. Try again.'))
+    } finally {
+      resettingRef.current = false
+      setResetting(false)
+    }
+  }
+
+  const resetDisabled = resetting || pending || deploymentBusy || trading
+
   return (
     <>
       <p>Signed in as <code>{account.owner}</code> <button type="button" onClick={disconnect}>Disconnect</button></p>
@@ -290,7 +371,6 @@ function AccountWallets({
       <p>To deposit, switch Phantom to Solana Devnet and send devnet SOL to this address. Then refresh to load the confirmed deposit.</p>
       <details>
         <summary>Developer settings</summary>
-        <CreatorAllocationSetting owner={account.owner} value={creatorPercent} requireCurrent={requireCurrent} onSave={setCreatorPercent} />
         <h3>Treasury wallet · {balances ? `${formatSol(balances.treasury)} SOL` : 'Balance unavailable'}</h3>
         <p><a href={devnetExplorer('address', treasuryAddress)} target="_blank" rel="noreferrer">{treasuryAddress}</a></p>
         <button type="button" onClick={() => copyAddress(treasuryAddress)}>Copy treasury address</button>
@@ -319,7 +399,22 @@ function AccountWallets({
         ))}</ul>
       )}
       <DeploymentConsole account={account} requireCurrent={requireCurrent} refreshWallet={refresh} selectedTrend={selectedTrend}
-        creatorPercent={creatorPercent} setDeploymentBusy={setDeploymentBusy} />
+        creatorPercent={creatorPercent} setDeploymentBusy={setDeploymentBusy} monitor={monitor}
+        receipts={deployments} readError={deploymentError} onDeployed={receipt => setDeployments(previous => [receipt, ...previous])} />
+      <HoldingsConsole account={account} tokens={demoTokens} deployments={deployments} executionSol={balances?.execution}
+        requireCurrent={requireCurrent} refreshWallet={refresh} onTradeBusy={setTrading} />
+      <section aria-labelledby="settings-title">
+        <h2 id="settings-title">Settings</h2>
+        <CreatorAllocationSetting owner={account.owner} value={creatorPercent} requireCurrent={requireCurrent} onSave={setCreatorPercent} />
+        <p><a href="#trend-filters">Edit Monitor filters</a>{' '}
+          <button type="button" onClick={saveMonitorPreferences}>Save Monitor preferences</button></p>
+        {showResetReview ? <>
+          <p>Reset clears simulated markets and restores the sample trends. Existing devnet tokens and SOL stay in their wallets. A new demo may need more devnet SOL.</p>
+          <button type="button" disabled={resetDisabled} onClick={() => void confirmReset()}>Confirm demo reset</button>
+          {' '}<button type="button" disabled={resetting} onClick={() => setShowResetReview(false)}>Cancel reset</button>
+        </> : <button type="button" disabled={resetDisabled} onClick={() => setShowResetReview(true)}>Reset demo</button>}
+        {settingsStatus && <p role="status">{settingsStatus}</p>}
+      </section>
     </>
   )
 }

@@ -1,6 +1,7 @@
 import type { Signature } from '@solana/kit'
 import { WalletError } from '../blockchain/network'
 import { TOKEN_SUPPLY } from '../deployment/token'
+import { isActivePosition } from '../holdings/portfolio'
 import { recordCandle, type Candle } from './candles'
 import { INITIAL_RESERVES, priceInSol, quoteCurve, type CurveQuote, type Reserves } from './curve'
 
@@ -43,6 +44,7 @@ interface Market {
   snapshot: MarketSnapshot
   nextAt: number
   holds: number
+  executionTokens?: bigint
 }
 
 export const marketKey = (owner: string, mint: string) => `${owner}:${mint}`
@@ -63,6 +65,7 @@ export function createMarketRuntime(random = Math.random, now = Date.now) {
   const markets = new Map<string, Market>()
   const active = new Map<string, number>()
   const profileBags = new Map<string, Profile[]>()
+  const resetVersions = new Map<string, number>()
   const subscribers = new Map<string, Set<() => void>>()
   const between = ([minimum, maximum]: readonly [number, number]) => minimum + Math.floor(random() * (maximum - minimum + 1))
 
@@ -140,6 +143,7 @@ export function createMarketRuntime(random = Math.random, now = Date.now) {
     for (const [key, market] of markets) {
       if (!active.has(market.owner) || market.holds > 0 || time < market.nextAt) continue
       const { reserves, profile, initialBiasUntil } = market.snapshot
+      if (market.executionTokens !== undefined && !isActivePosition(market.executionTokens, reserves)) continue
       const launch = time < initialBiasUntil
       const settings = profiles[profile]
       const buying = random() < (launch ? 0.78 : settings.buyChance)
@@ -169,6 +173,20 @@ export function createMarketRuntime(random = Math.random, now = Date.now) {
     read: (key: string) => snapshot(key)?.reserves ?? INITIAL_RESERVES,
     assertCurrent,
     tick,
+    setExecutionBalance(key: string, tokens: bigint) {
+      const market = markets.get(key)
+      if (market) market.executionTokens = tokens
+    },
+    resetVersion: (owner: string) => resetVersions.get(owner) ?? 0,
+    reset(owner: string) {
+      resetVersions.set(owner, (resetVersions.get(owner) ?? 0) + 1)
+      profileBags.delete(owner)
+      for (const [key, market] of markets) {
+        if (market.owner !== owner) continue
+        markets.delete(key)
+        notify(key)
+      }
+    },
     activate(owner: string) {
       const count = active.get(owner) ?? 0
       active.set(owner, count + 1)

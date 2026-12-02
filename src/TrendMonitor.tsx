@@ -1,6 +1,6 @@
 import { useState, useSyncExternalStore } from 'react'
 import {
-  DEFAULT_TREND_FILTERS, filterTrends, growthPercent, trendMonitor, type TrendSelection,
+  DEFAULT_TREND_FILTERS, filterTrends, growthPercent, type TrendFilters, type TrendMonitorRuntime, type TrendSelection,
 } from './core/trends/monitor'
 
 const dateTime = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' })
@@ -8,12 +8,14 @@ const clockTime = new Intl.DateTimeFormat(undefined, { timeStyle: 'medium' })
 const countFormat = new Intl.NumberFormat('en-US')
 const optionalNumber = (value: string) => value === '' ? null : Number(value)
 
-export function TrendMonitor({ onDeploy, deploymentBusy }: {
+export function TrendMonitor({ monitor, filters, setFilters, onDeploy, deploymentBusy }: {
+  monitor: TrendMonitorRuntime
+  filters: TrendFilters
+  setFilters: (filters: TrendFilters) => void
   onDeploy: (trend: TrendSelection) => void
   deploymentBusy: boolean
 }) {
-  const snapshot = useSyncExternalStore(trendMonitor.subscribe, trendMonitor.snapshot, trendMonitor.snapshot)
-  const [filters, setFilters] = useState(DEFAULT_TREND_FILTERS)
+  const snapshot = useSyncExternalStore(monitor.subscribe, monitor.snapshot, monitor.snapshot)
   const [recent, setRecent] = useState('')
   const trends = filterTrends(snapshot.trends, filters, snapshot.asOf)
   const selected = trends.some(trend => trend.id === recent) ? recent : ''
@@ -27,10 +29,10 @@ export function TrendMonitor({ onDeploy, deploymentBusy }: {
     <section aria-labelledby="monitor-title">
       <h2 id="monitor-title">Monitor</h2>
       <p>Sample Twitter trends · Simulated tweet counts</p>
-      <button type="button" onClick={() => trendMonitor.setMonitoring(!snapshot.monitoring)}>
+      <button type="button" onClick={() => monitor.setMonitoring(!snapshot.monitoring)}>
         {snapshot.monitoring ? 'Stop monitoring' : 'Start monitoring'}
       </button>
-      <fieldset>
+      <fieldset id="trend-filters">
         <legend>Filter trends</legend>
         <p>
           <label>Minimum tweet count <input type="number" min={0} step={1} value={filters.minTweets ?? ''}

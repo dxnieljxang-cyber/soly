@@ -76,3 +76,17 @@ test('stopping monitoring holds counts while deployment activity and recency con
   monitor.tick()
   expect(notify).toHaveBeenCalledTimes(5)
 })
+
+test('reset restores fixture counts and recency, clears activity, and preserves the monitoring choice', () => {
+  let time = NOW
+  const monitor = createTrendMonitor(trendFixtures, () => time, () => 0.5)
+  time += 12_000
+  monitor.tick()
+  monitor.logDeployment('A previous demo deployment.')
+  monitor.setMonitoring(false)
+  monitor.reset()
+  const { trends, activity, monitoring } = monitor.snapshot()
+  expect(trends[0]).toMatchObject({ timestamp: time, tweetCount: trendFixtures[0].tweetCount })
+  expect(activity.map(item => item.message)).toEqual(['Preloaded 13 sample trends.'])
+  expect(monitoring).toBe(false)
+})

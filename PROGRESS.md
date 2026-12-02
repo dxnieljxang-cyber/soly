@@ -1,6 +1,6 @@
 # Soly development progress
 
-## Latest checkpoint · 2026-12-01
+## Phase 1 checkpoint · 2026-12-01
 
 Phase 1 exit gate passed on branch `codex/phase-1`. The console shows the configured Solana devnet endpoint. React components live in `src/` and core modules in `src/core/`. The Vite build uses the `/soly/` base path for this GitHub repository.
 
@@ -155,3 +155,20 @@ The assisted deployment form counts elapsed time from **Confirm devnet deploymen
 | Headless Chrome at `http://127.0.0.1:5173/soly/` | Mocked deployments verified that the timer stays hidden during quote review, advances after confirmation, clears on failure, and saves a fixed duration that persists across reconnect. No transaction was sent or browser exception observed. |
 
 The timer can be observed on the next live deployment. Phase 7 awaits approval.
+
+## Phase 7 checkpoint · 2026-12-02
+
+Holdings, portfolio, account settings and reset are implemented on `codex/phase-7`. Live devnet token balances determine active positions. The market stops for zero and negligible holdings at the one-cent cutoff, using a fixed $100/SOL reference rate. The portfolio uses average cost, launch value for the creator allocation, verified trade amounts and network fees. Actual trade cash flow is shown separately. Soly leaves reference P&L unavailable if saved records and live holdings do not reconcile.
+
+Settings can save the Monitor filters and start/stop preference per Phantom account. The reset action acquires the wallet transaction lock, clears the account's simulated markets and active demo holdings, restores the sample trends, and preserves settings, wallets, chain assets and confirmed records. Reset applies within the current page, including reconnecting. Reloading starts a fresh simulation from existing balances and receipts.
+
+| Check | Result |
+| --- | --- |
+| `npm run typecheck` | Passed. |
+| `npm test` | 51 tests passed in 12 files. Tests include average cost, fee handling, the archive threshold, sell-all settlement, settings isolation, and owner-scoped market and trend reset. |
+| `npm run build` | Passed with the existing Vite JavaScript chunk size warning. |
+| Headless Chrome at `http://127.0.0.1:5173/soly/` | Mocked two positions, verified pending and finalized sell-all behavior, checked reference P&L against actual cash flow, and checked reset against a held wallet lock. After reset and reconnect, the mock SOL balance, Monitor preferences, creator allocation, and wallet, deployment and trade records remained available. No broadcast or browser exception occurred. |
+| Read-only devnet sell-all simulation | Resolved the actual 50,000,000 GILLA holding. With eight synthetic sells to reach an affordable quote, both simulated transfers matched the plan. The simulated execution token balance reached zero and the payout was 0.053474055 devnet SOL with a 0.00001 SOL fee. Live wallet and token balances were unchanged after the simulation and local reset. |
+| Live disposable wallet test | The official devnet faucet returned HTTP 410 when asked to fund a separate test wallet. The test spent no existing funds and did not submit a trade. |
+
+The remaining live gate is a confirmed 100% sale and reset in the funded browser. Follow the Phase 7 steps in the README, then share the sale's public Explorer link and whether reset kept balances and confirmed records visible. Phase 8 awaits approval.

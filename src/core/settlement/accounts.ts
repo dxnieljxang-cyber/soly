@@ -1,7 +1,7 @@
 import { SYSTEM_PROGRAM_ADDRESS } from '@solana-program/system'
 import { AccountState, TOKEN_PROGRAM_ADDRESS, getTokenDecoder } from '@solana-program/token'
 import { getBase64Encoder, type Address, type Base64EncodedDataResponse } from '@solana/kit'
-import { rpcOptions, WalletError, type DevnetRpc } from '../blockchain/network'
+import { assertDevnet, rpcOptions, WalletError, type DevnetRpc } from '../blockchain/network'
 import type { CurveQuote } from '../market/curve'
 import { formatSol } from '../wallet/amount'
 
@@ -52,6 +52,24 @@ export async function readTradeBalances(rpc: DevnetRpc, accounts: TradeAccounts)
     executionTokens: tokenBalance(execToken, mint, execution),
     treasuryTokens: tokenBalance(treasToken, mint, treasury),
   }
+}
+
+export async function readExecutionHoldings(rpc: DevnetRpc, execution: Address, tokens: readonly Pick<TradeAccounts, 'mint' | 'creatorToken'>[]) {
+  if (tokens.length === 0) return new Map<Address, bigint>()
+  await assertDevnet(rpc)
+  const balances = new Map<Address, bigint>()
+  for (let start = 0; start < tokens.length; start += 100) {
+    const batch = tokens.slice(start, start + 100)
+    const { value } = await rpc.getMultipleAccounts(batch.map(token => token.creatorToken), {
+      commitment: 'confirmed', encoding: 'base64',
+    }).send(rpcOptions())
+    batch.forEach(({ mint }, index) => {
+      const account = value[index]
+      if (account === undefined) throw new WalletError('Devnet returned incomplete token balances.')
+      balances.set(mint, account === null ? 0n : tokenBalance(account, mint, execution))
+    })
+  }
+  return balances
 }
 
 export function validateTradeFunds(balances: TradeBalances, quote: CurveQuote, fee: bigint, minimum: bigint) {

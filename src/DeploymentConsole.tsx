@@ -1,14 +1,12 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { TradeConsole } from './TradeConsole'
 import { devnetExplorer, devnetRpc, WalletError } from './core/blockchain/network'
 import {
   deployToken, quoteDeployment, TOKEN_DECIMALS, TOKEN_SUPPLY, validateTokenDraft,
   type DeploymentQuote, type DeploymentReceipt,
 } from './core/deployment/token'
 import type { LocalAccount } from './core/storage/account'
-import { readDeployments, saveDeployment } from './core/storage/deployments'
-import { sessionMarkets } from './core/market/runtime'
-import { trendMonitor, type TrendSelection } from './core/trends/monitor'
+import { saveDeployment } from './core/storage/deployments'
+import type { TrendMonitorRuntime, TrendSelection } from './core/trends/monitor'
 import { formatSol } from './core/wallet/amount'
 
 function displayTokens(amount: bigint) {
@@ -42,31 +40,20 @@ interface WalletProps {
   refreshWallet: () => Promise<void>
   creatorPercent: string
   setDeploymentBusy: (busy: boolean) => void
+  monitor: TrendMonitorRuntime
 }
 
-export function DeploymentConsole({ selectedTrend, ...wallet }: WalletProps & { selectedTrend?: DeploymentSelection }) {
-  const { account, requireCurrent, refreshWallet } = wallet
-  const [receipts, setReceipts] = useState<DeploymentReceipt[]>([])
-  const [readError, setReadError] = useState('')
-
-  useEffect(() => {
-    try {
-      setReceipts(readDeployments(window.localStorage, account.owner))
-    } catch {
-      setReadError('Soly could not read this account’s saved deployment receipts.')
-    }
-  }, [account.owner])
-
-  useEffect(() => {
-    for (const receipt of receipts) sessionMarkets.register(account.owner, receipt.mint)
-  }, [account.owner, receipts])
-
+export function DeploymentConsole({ selectedTrend, receipts, readError, onDeployed, ...wallet }: WalletProps & {
+  selectedTrend?: DeploymentSelection
+  receipts: readonly DeploymentReceipt[]
+  readError: string
+  onDeployed: (receipt: DeploymentReceipt) => void
+}) {
   return (
     <section id="assisted-deployment" aria-labelledby="deployment-title">
       <h2 id="deployment-title">Assisted SPL deployment</h2>
       {selectedTrend
-        ? <AssistedDeploymentForm key={selectedTrend.revision} {...wallet} trend={selectedTrend}
-            onDeployed={receipt => setReceipts(previous => [receipt, ...previous])} />
+        ? <AssistedDeploymentForm key={selectedTrend.revision} {...wallet} trend={selectedTrend} onDeployed={onDeployed} />
         : <p>Choose <strong>Deploy</strong> on a trend in Monitor to get started.</p>}
       {readError && <p role="status">{readError}</p>}
       {receipts.length > 0 && <h3>Deployment receipts</h3>}
@@ -102,13 +89,12 @@ export function DeploymentConsole({ selectedTrend, ...wallet }: WalletProps & { 
           <p><a href={devnetExplorer('tx', receipt.signature)} target="_blank" rel="noreferrer">View confirmed deployment signature</a></p>
         </article>
       ))}
-      {receipts.length > 0 && <TradeConsole tokens={receipts} account={account} requireCurrent={requireCurrent} refreshWallet={refreshWallet} />}
     </section>
   )
 }
 
 function AssistedDeploymentForm({
-  account, requireCurrent, refreshWallet, creatorPercent, setDeploymentBusy, trend, onDeployed,
+  account, requireCurrent, refreshWallet, creatorPercent, setDeploymentBusy, monitor, trend, onDeployed,
 }: WalletProps & { trend: TrendSelection; onDeployed: (receipt: DeploymentReceipt) => void }) {
   const [option, setOption] = useState(0)
   const [name, setName] = useState(trend.suggestions[0].name)
@@ -143,7 +129,7 @@ function AssistedDeploymentForm({
       requireCurrent()
       setQuote(result)
       setStatus('')
-      trendMonitor.logDeployment(`Quote ready for ${draft.name} (${draft.ticker}).`)
+      monitor.logDeployment(`Quote ready for ${draft.name} (${draft.ticker}).`)
     } catch (error) {
       setStatus(error instanceof WalletError ? error.message : 'Soly could not estimate the deployment cost. Try again.')
     } finally {
@@ -172,13 +158,13 @@ function AssistedDeploymentForm({
           window.addEventListener('beforeunload', preventReload)
           setSignature(value)
           setStatus('Deployment pending. Keep this tab open while Soly verifies the mint, allocations and metadata.')
-          trendMonitor.logDeployment(`${quote.plan.name} (${quote.plan.ticker}) is pending on devnet.`)
+          monitor.logDeployment(`${quote.plan.name} (${quote.plan.ticker}) is pending on devnet.`)
         },
       })
       const receipt = { ...verified, durationMs: Math.round(performance.now() - startedAt) }
       setCompleted(true)
       onDeployed(receipt)
-      trendMonitor.logDeployment(`${receipt.name} (${receipt.ticker}) finalized and was verified on devnet.`)
+      monitor.logDeployment(`${receipt.name} (${receipt.ticker}) finalized and was verified on devnet.`)
       try {
         saveDeployment(window.localStorage, account.owner, receipt)
         setStatus('Deployment finalized. Soly verified the mint, authorities, token balances, name and ticker.')
@@ -191,7 +177,7 @@ function AssistedDeploymentForm({
         : 'Soly could not prepare the deployment. Check devnet connectivity and review the quote again.'
       const message = error instanceof WalletError ? error.message : fallback
       setStatus(message)
-      trendMonitor.logDeployment(message)
+      monitor.logDeployment(message)
     } finally {
       window.removeEventListener('beforeunload', preventReload)
       setDeploymentStartedAt(undefined)

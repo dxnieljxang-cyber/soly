@@ -37,7 +37,7 @@ Wallets are stored per browser origin and Phantom account. Keep using the same l
 ## Phase 3 live check
 
 1. Open [the same local console used in Phase 2](http://127.0.0.1:5173/soly/) and sign in with the same Phantom account so the funded execution wallet is available.
-2. Choose **Deploy** on a sample trend in Monitor. In **Assisted SPL deployment**, enter a name such as `Campus Demo` and ticker `CAMP`. With creator allocation set to **5%** in Developer settings, click **Review deployment** and check that the execution balance covers the estimate.
+2. Choose **Deploy** on a sample trend in Monitor. In **Assisted SPL deployment**, enter a name such as `Campus Demo` and ticker `CAMP`. With creator allocation set to **5%** in **Settings**, click **Review deployment** and check that the execution balance covers the estimate.
 3. Click **Confirm devnet deployment** once and keep the tab open. Soly signs with its execution and mint keys. Phantom approval is only needed for sign-in.
 4. Wait for **Deployment finalized**. The receipt should show a supply of **1 billion** with **6 decimals**, **50 million** tokens in the creator account, **950 million** in the treasury account, revoked mint authority, disabled freeze authority and verified on-chain name and ticker. Open the **Mint address** link to check the name and ticker in devnet Explorer. Share the public deployment signature link for an independent check.
 
@@ -62,11 +62,19 @@ Market history lives in the current browser session. Reloading starts fresh mark
 ## Phase 6 assisted deployment demo
 
 1. Click **Connect Phantom** and approve the sign-in message. Once Soly opens your local wallets, **Monitor** shows all 13 manufactured trends. Try entering `toy soldiers` as keywords, or filter by tweet count, growth or time window. **Recent trends** jumps to an entry in the filtered list. **Stop monitoring** pauses the simulated count updates.
-2. Click **Deploy** on a trend, then select a suggested name and ticker or edit them in the assisted deployment form. Set the allocation under **Wallet → Developer settings**.
+2. Click **Deploy** on a trend, then select a suggested name and ticker or edit them in the assisted deployment form. Set the allocation under **Settings**.
 3. Click **Review deployment** to see the allocations and live fee estimate. **Confirm devnet deployment** submits the atomic mint transaction. The Monitor activity feed shows the deployment status and the console shows the finalized receipt.
 
 The timer starts when you click **Confirm devnet deployment** and stops after Soly verifies the finalized mint. **Deployment time** on the receipt shows that duration, including the devnet confirmation wait.
 
 The editable dataset is in [fixture.ts](src/core/trends/fixture.ts). Soly anchors the newest trend to page load and keeps the original time gaps for recency testing. The displayed growth percentage uses each trend's baseline tweet count. Multiple keyword terms must all match the trend's title, hashtags or keywords.
+
+## Phase 7 holdings and reset check
+
+1. Sign in with the same Phantom account. Under **Holdings**, check the active token balances, reference portfolio value, and real available devnet SOL. Reference P&L uses average cost with a launch-value basis for creator tokens. **Actual net SOL from confirmed trades** reports trade proceeds and costs after fees.
+2. In **Trade on devnet**, choose a demo token you want to exit. Select **Sell** and **100% (sell all)**, then review the payout and fee. The treasury needs enough devnet SOL to cover the quoted payout. Confirm once and wait for finalization. The position should disappear while its **Confirmed trades** entry and public transaction link remain.
+3. To save your current filters and start/stop choice, click **Save Monitor preferences** under **Settings**. Click **Reset demo**, then **Confirm demo reset**. Check that **Holdings** has zero active positions and that both wallet balances, settings, confirmed trades and deployment receipts remain available.
+
+Reset starts a fresh demo in the current page. Reloading the page can reopen positions backed by existing on-chain balances. The one-cent archive threshold uses a fixed reference rate of $100 per SOL for the classroom simulation.
 
 See [PROGRESS.md](PROGRESS.md) for the checkpoint and remaining validation.
