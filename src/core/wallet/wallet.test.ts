@@ -93,8 +93,10 @@ test('invalid stored keys fail closed before creating replacement funding addres
 
 test('SOL amounts are converted exactly and validate fees and rent thresholds', () => {
   expect(parseSol('1.000000001')).toBe(1_000_000_001n)
+  expect(parseSol('.01')).toBe(10_000_000n)
+  expect(parseSol(' 0.01 SOL ')).toBe(10_000_000n)
   expect(formatSol(-1n)).toBe('-0.000000001')
-  for (const invalid of ['0', '-1', '1e-3', '0.0000000001', '18446744073.709551616']) {
+  for (const invalid of ['', '.', '0', '-1', '1e-3', '0,01', '0.0000000001', '18446744073.709551616']) {
     expect(() => parseSol(invalid)).toThrow()
   }
   expect(() => validateWithdrawalFunds(0n, 1000n, 10n, 100n, 0n)).toThrow('Insufficient')

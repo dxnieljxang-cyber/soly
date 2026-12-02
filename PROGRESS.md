@@ -30,7 +30,7 @@ The user manually verified that the Soly Test Console renders in Chrome through 
 
 ## Phase 2 checkpoint · 2026-12-01
 
-Implementation on `codex/phase-2` is ready for the manual exit gate. The console supports signed Phantom authentication, per-account execution and treasury wallets, devnet balances and deposit instructions, execution key export, withdrawal with fee checks and signature reconciliation, and confirmed wallet history. The app verifies the official RPC's full devnet genesis hash before reading balances or preparing a withdrawal.
+Phase 2 passed on `codex/phase-2`. The console supports signed Phantom authentication, per-account execution and treasury wallets, devnet balances and deposit instructions, execution key export, withdrawal with fee checks and signature reconciliation, and confirmed wallet history. The app verifies the official RPC's full devnet genesis hash before reading balances or preparing a withdrawal.
 
 | Check | Result |
 | --- | --- |
@@ -40,6 +40,12 @@ Implementation on `codex/phase-2` is ready for the manual exit gate. The console
 | Local Vite in headless Chrome | A mock Phantom provider signed a real local challenge with a disposable key. Chrome generated separate wallets, read both zero balances from live devnet, and reused the same wallets on reconnect. |
 | Live RPC identity | The official devnet endpoint returned the pinned genesis hash. |
 
-## Remaining manual check
+## Live Chrome and devnet verification
 
-Phase 2 remains open until a user verifies Phantom approval and devnet funding in Chrome. Follow the live check in the README, including the withdrawal and its Explorer receipt. No live transfer was submitted during automated checks. Keep the checkpoint on the Phase 2 branch until the manual gate is recorded. Phase 3 follows the Phase 2 gate.
+- During the live check, the withdrawal form reported an amount format error. The parser now accepts shorthand such as `.01` and pasted values such as `0.01 SOL`, with exact lamport conversion. The user confirmed the fix. TypeScript, all 12 tests, and the production build passed again.
+- Solana devnet finalized the **0.1 SOL** deposit from Phantom into the execution wallet. [Deposit receipt](https://explorer.solana.com/tx/3w99Kc3ZhJ4fRRAipKwHM7uEeAkQXnVdZACMq93c7As1wQwX7BVb3njD4FYTmDqHmy4ZivsxGCrS6Pi2rT22k1xm?cluster=devnet)
+- The user confirmed that Soly showed the withdrawal as confirmed with no Phantom withdrawal prompt. The public devnet RPC verified a finalized **0.01 SOL** return transfer and a **0.000005 SOL** network fee paid by the execution wallet. [Withdrawal receipt](https://explorer.solana.com/tx/3ETs6UWA6FNAuNnnwCKvbvnctiFrAbBjEqrxDC1gMn3vYqFxyVzfbbo2PbZnUGj3Xy3SPZKBqSEcRLNa87wQtXxt?cluster=devnet)
+
+## Next phase
+
+Phase 3 is SPL deployment and awaits approval.
