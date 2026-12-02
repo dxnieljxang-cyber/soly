@@ -119,4 +119,8 @@ Phase 6 passed on `codex/phase-6`. Monitor preloads six replaceable sample trend
 | `npm run build` | Passed. |
 | Headless Chrome at `http://127.0.0.1:5173/soly/` | Verified all four filters, recent trend options, stop/start behavior, selecting a trend before signing in, editable name/ticker, and a saved 7.5% allocation after reconnect. The live quote showed 0.0020597 SOL total. The unfunded execution wallet was blocked before broadcast. Existing markets and quote holds also passed. |
 
-The six trends are classroom fixtures and can be replaced in `src/core/trends/fixture.ts` when the final dataset arrives. No manual action is required. Phase 7 covers holdings, portfolio and P&L, settings, and reset.
+Phase 7 covers holdings, portfolio and P&L, settings, and reset.
+
+### Manufactured trend dataset · 2026-12-02
+
+Replaced the six classroom examples with all 13 rows from `soly_trends.csv`. The fixture preserves the source fields and timestamp gaps, anchoring the newest row to page load for repeatable recency tests. With user approval, the full AMLO trend title was kept and its token suggestion shortened to **AMLO Masacres (AMLO)**. An extra comparison checked every imported field against the CSV. All 42 tests and the type-checked production build passed, and Vite served the updated fixture.

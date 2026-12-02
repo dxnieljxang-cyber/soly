@@ -61,10 +61,10 @@ Market history lives in the current browser session. Reloading starts fresh mark
 
 ## Phase 6 assisted deployment demo
 
-1. Open **Monitor**. All six sample trends are visible by default. Try entering `coffee campus` as keywords, or filter by tweet count, growth or time window. **Recent trends** jumps to an entry in the filtered list. **Stop monitoring** pauses the simulated count updates.
+1. Open **Monitor**. All 13 manufactured trends are visible by default. Try entering `toy soldiers` as keywords, or filter by tweet count, growth or time window. **Recent trends** jumps to an entry in the filtered list. **Stop monitoring** pauses the simulated count updates.
 2. Click **Deploy** on a trend. Sign in with Phantom if prompted, then select a suggested name and ticker or edit them in the assisted deployment form. Set the allocation under **Wallet → Developer settings**.
 3. Click **Review deployment** to see the allocations and live fee estimate. **Confirm devnet deployment** submits the atomic mint transaction. The Monitor activity feed shows the deployment status and the console shows the finalized receipt.
 
-The editable dataset is in [fixture.ts](src/core/trends/fixture.ts). Ages are relative to page load, and the displayed growth percentage uses each fixture's baseline tweet count. Multiple keyword terms must all match the trend's title, hashtags or keywords.
+The editable dataset is in [fixture.ts](src/core/trends/fixture.ts). Soly anchors the newest trend to page load and keeps the original time gaps for recency testing. The displayed growth percentage uses each trend's baseline tweet count. Multiple keyword terms must all match the trend's title, hashtags or keywords.
 
 See [PROGRESS.md](PROGRESS.md) for the checkpoint and remaining validation.

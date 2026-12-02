@@ -9,5 +9,5 @@ test('renders the test console with its devnet configuration', () => {
   expect(html).toContain('<dd>Solana devnet</dd>')
   expect(html).toContain('https://api.devnet.solana.com')
   expect(html).toContain('Sample Twitter trends')
-  expect(html).toContain('6 of 6 trends')
+  expect(html).toContain('13 of 13 trends')
 })
