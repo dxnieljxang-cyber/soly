@@ -4,12 +4,13 @@ import { App } from './App'
 import { TrendMonitor } from './TrendMonitor'
 import { createTrendMonitor, DEFAULT_TREND_FILTERS } from './core/trends/monitor'
 
-test('the signed-out console shows the devnet configuration and wallet sign-in without Monitor', () => {
+test('the signed-out dashboard shows devnet and navigation while gating the signed-in workspace', () => {
   const html = renderToStaticMarkup(<App />)
 
-  expect(html).toContain('<h1>Soly Test Console</h1>')
-  expect(html).toContain('<dd>Solana devnet</dd>')
-  expect(html).toContain('https://api.devnet.solana.com')
+  expect(html).toContain('<h1>Soly</h1>')
+  expect(html).toContain('Solana devnet')
+  expect(html).toContain('aria-label="Dashboard"')
+  expect(html).toContain('disabled="" aria-current="page">Monitor')
   expect(html).toContain('Connect Phantom')
   expect(html).not.toContain('monitor-title')
   expect(html).not.toContain('Sample Twitter trends')

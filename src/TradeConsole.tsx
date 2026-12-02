@@ -15,7 +15,7 @@ import { formatSol } from './core/wallet/amount'
 const QUOTE_REVIEW_MS = 30_000
 
 interface Props {
-  tokens: readonly DeploymentReceipt[]
+  token?: DeploymentReceipt
   account: LocalAccount
   requireCurrent: () => void
   refreshWallet: () => Promise<void>
@@ -23,12 +23,10 @@ interface Props {
   onSettled: (receipt: TradeReceipt, tokens: bigint) => void
 }
 
-export function TradeConsole({ tokens, account, requireCurrent, refreshWallet, onBusy, onSettled }: Props) {
-  const [mint, setMint] = useState<DeploymentReceipt['mint']>()
+export function TradeConsole({ token, account, requireCurrent, refreshWallet, onBusy, onSettled }: Props) {
   const [lockedToken, setLockedToken] = useState<DeploymentReceipt>()
-  const selected = lockedToken ?? tokens.find(token => token.mint === mint) ?? tokens[0]
+  const selected = lockedToken ?? token
   if (!selected) return null
-  const options = tokens.some(token => token.mint === selected.mint) ? tokens : [...tokens, selected]
   const busy = lockedToken !== undefined
 
   function setBusy(active: boolean) {
@@ -37,15 +35,18 @@ export function TradeConsole({ tokens, account, requireCurrent, refreshWallet, o
   }
 
   return (
-    <section aria-labelledby="trade-title">
-      <h2 id="trade-title">Trade on devnet</h2>
-      <p>Quotes use virtual reserves. Each confirmed trade exchanges real devnet SOL and SPL tokens with the treasury.</p>
-      <label>Token <select value={selected.mint} disabled={busy} onChange={event => setMint(tokens.find(token => token.mint === event.target.value)?.mint ?? selected.mint)}>
-        {options.map(token => <option value={token.mint} key={token.mint}>{token.name} ({token.ticker}) · {token.mint.slice(0, 8)}</option>)}
-      </select></label>
-      <MarketPreview market={marketKey(account.owner, selected.mint)} ticker={selected.ticker} />
-      <TradePanel key={selected.mint} token={selected} account={account} requireCurrent={requireCurrent} refreshWallet={refreshWallet}
-        busy={busy} setBusy={setBusy} onSettled={onSettled} />
+    <section className="panel" aria-labelledby="selected-token-title">
+      <h3 id="selected-token-title">{selected.name} ({selected.ticker})</h3>
+      <p><a href={devnetExplorer('address', selected.mint)} target="_blank" rel="noreferrer">Mint address</a></p>
+      <div className="trade-grid">
+        <MarketPreview market={marketKey(account.owner, selected.mint)} ticker={selected.ticker} />
+        <section aria-labelledby="trade-title">
+          <h4 id="trade-title">Trade on devnet</h4>
+          <p>Quotes use virtual reserves. Confirmed trades exchange devnet SOL and SPL tokens with the treasury.</p>
+          <TradePanel key={selected.mint} token={selected} account={account} requireCurrent={requireCurrent} refreshWallet={refreshWallet}
+            busy={busy} setBusy={setBusy} onSettled={onSettled} />
+        </section>
+      </div>
     </section>
   )
 }

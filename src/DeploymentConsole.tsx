@@ -50,7 +50,7 @@ export function DeploymentConsole({ selectedTrend, receipts, readError, onDeploy
   onDeployed: (receipt: DeploymentReceipt) => void
 }) {
   return (
-    <section id="assisted-deployment" aria-labelledby="deployment-title">
+    <section className="panel" id="assisted-deployment" tabIndex={-1} aria-labelledby="deployment-title">
       <h2 id="deployment-title">Assisted SPL deployment</h2>
       {selectedTrend
         ? <AssistedDeploymentForm key={selectedTrend.revision} {...wallet} trend={selectedTrend} onDeployed={onDeployed} />
@@ -58,8 +58,8 @@ export function DeploymentConsole({ selectedTrend, receipts, readError, onDeploy
       {readError && <p role="status">{readError}</p>}
       {receipts.length > 0 && <h3>Deployment receipts</h3>}
       {receipts.map(receipt => (
-        <article key={receipt.mint}>
-          <h4>{receipt.name} ({receipt.ticker})</h4>
+        <details key={receipt.mint}>
+          <summary>{receipt.name} ({receipt.ticker})</summary>
           <dl>
             <dt>Mint address</dt>
             <dd><a href={devnetExplorer('address', receipt.mint)} target="_blank" rel="noreferrer">{receipt.mint}</a></dd>
@@ -87,7 +87,7 @@ export function DeploymentConsole({ selectedTrend, receipts, readError, onDeploy
             </>}
           </dl>
           <p><a href={devnetExplorer('tx', receipt.signature)} target="_blank" rel="noreferrer">View confirmed deployment signature</a></p>
-        </article>
+        </details>
       ))}
     </section>
   )
@@ -208,7 +208,7 @@ function AssistedDeploymentForm({
           </select></label></p>
           <p><label>Token name <input required value={name} maxLength={32} onChange={event => setName(event.target.value)} disabled={busy} /></label></p>
           <p><label>Ticker <input required value={ticker} maxLength={10} onChange={event => setTicker(event.target.value)} disabled={busy} /></label></p>
-          <p>Creator allocation from Developer settings is {creatorPercent}%.</p>
+          <p>Creator allocation from Settings is {creatorPercent}%.</p>
           <button type="submit" disabled={busy}>Review deployment</button>
         </form>
       )}

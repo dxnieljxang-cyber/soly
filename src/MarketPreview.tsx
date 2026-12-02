@@ -90,24 +90,32 @@ export function MarketPreview({ market, ticker }: { market: string; ticker: stri
 
   return (
     <section aria-labelledby="market-preview-title">
-      <h3 id="market-preview-title">Simulated market</h3>
-      <dl>
-        <dt>Simulation profile</dt>
-        <dd>{snapshot.profile}</dd>
-        <dt>Price</dt>
-        <dd>{formatPrice(price)} SOL per {ticker}</dd>
-        <dt>Implied market cap</dt>
-        <dd>{formatSol(marketCapLamports)} SOL</dd>
-        <dt>Virtual liquidity</dt>
-        <dd>{formatSol(liquidityLamports)} SOL</dd>
-        <dt>Virtual reserves</dt>
-        <dd>{formatSol(snapshot.reserves.sol)} SOL · {formatTokens(snapshot.reserves.tokens)} {ticker}</dd>
-        <dt>Session volume</dt>
-        <dd>{formatSol(snapshot.volume)} SOL across {snapshot.tradeCount} trades</dd>
+      <h4 id="market-preview-title">Simulated market</h4>
+      <PriceChart candles={snapshot.candles} />
+      <dl className="metric-grid">
+        <div><dt>Price</dt><dd>{formatPrice(price)} SOL per {ticker}</dd></div>
+        <div><dt>Implied market cap</dt><dd>{formatSol(marketCapLamports)} SOL</dd></div>
+        <div><dt>Virtual liquidity</dt><dd>{formatSol(liquidityLamports)} SOL</dd></div>
+        <div><dt>Session volume</dt><dd>{formatSol(snapshot.volume)} SOL across {snapshot.tradeCount} trades</dd></div>
+        <div><dt>Virtual reserves</dt><dd>{formatSol(snapshot.reserves.sol)} SOL · {formatTokens(snapshot.reserves.tokens)} {ticker}</dd></div>
+        <div><dt>Simulation profile</dt><dd>{snapshot.profile}</dd></div>
       </dl>
       <p><label>Graduation <progress value={progress} max={100} /> {progress.toFixed(2)}%</label></p>
-      {snapshot.graduatedAt !== null && <p role="status">Graduated. Simulated trades now occur four times as often.</p>}
-      <PriceChart candles={snapshot.candles} />
+      {snapshot.graduatedAt !== null && <>
+        <p role="status">Graduated. Simulated trades now occur four times as often.</p>
+        <details>
+          <summary>Edit token details (preview)</summary>
+          <fieldset disabled>
+            <legend>Metadata preview</legend>
+            <p><label>Image <input type="file" accept="image/*" /></label></p>
+            <p><label>Description <textarea /></label></p>
+            <p><label>X / Twitter <input type="url" /></label></p>
+            <p><label>Telegram <input type="url" /></label></p>
+            <p><label>Website <input type="url" /></label></p>
+            <button type="button">Save</button>
+          </fieldset>
+        </details>
+      </>}
       <h4>Recent trades</h4>
       {snapshot.events.length === 0 ? <p>Waiting for the first trade.</p> : (
         <ul>{snapshot.events.slice(-6).reverse().map(event => (

@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import type { Address } from '@solana/kit'
 import { CreatorAllocationSetting } from './CreatorAllocationSetting'
+import { DashboardLayout } from './DashboardLayout'
 import { DeploymentConsole, type DeploymentSelection } from './DeploymentConsole'
 import { HoldingsConsole } from './HoldingsConsole'
-import { TrendMonitor } from './TrendMonitor'
-import { devnetExplorer, devnetRpc, WalletError } from './core/blockchain/network'
+import { MonitorPreferences, TrendActivity, TrendMonitor } from './TrendMonitor'
+import { DEVNET_RPC_URL, devnetExplorer, devnetRpc, WalletError } from './core/blockchain/network'
 import { walletWriteLock } from './core/blockchain/transaction'
 import { exportWallet, loadOrCreateAccount, readHistory, recordKey, saveHistory, type LocalAccount, type WalletRecord } from './core/storage/account'
 import { readCreatorPercent, readMonitorSettings, saveMonitorSettings } from './core/storage/settings'
@@ -35,6 +36,7 @@ interface DeploymentProps {
 }
 
 const NO_EXCLUSIONS: ReadonlySet<Address> = new Set()
+const DEVNET_WARNING = 'Soly stores its disposable wallet keys unencrypted in this browser. Use only devnet SOL.'
 
 export function WalletConsole() {
   const [session, setSession] = useState<Session>()
@@ -68,7 +70,9 @@ export function WalletConsole() {
 
   useEffect(() => {
     if (selectedTrend && activeOwner) {
-      document.getElementById('assisted-deployment')?.scrollIntoView({ block: 'nearest' })
+      const deployment = document.getElementById('assisted-deployment')
+      deployment?.scrollIntoView({ block: 'nearest' })
+      deployment?.focus({ preventScroll: true })
     }
   }, [selectedTrend, activeOwner])
 
@@ -157,30 +161,28 @@ export function WalletConsole() {
     }
   }
 
-  return (
-    <>
-      {session && <TrendMonitor monitor={session.monitor} filters={filters} setFilters={setFilters}
-        onDeploy={selectTrend} deploymentBusy={deploymentBusy} />}
-      <section aria-labelledby="wallet-title">
-        <h2 id="wallet-title">Wallet</h2>
-        <p><strong>Devnet only.</strong> Soly stores its disposable execution and treasury private keys unencrypted in this browser. Use only devnet SOL.</p>
-        {message && <p role="status">{message}</p>}
-        {session
-          ? <AccountWallets key={session.account.owner} session={session} disconnect={disconnect} selectedTrend={selectedTrend}
-              setDeploymentBusy={setDeploymentBusy} deploymentBusy={deploymentBusy} filters={filters}
-              excludedMints={demoExclusions.get(session.account.owner) ?? NO_EXCLUSIONS} onReset={resetDemo} />
-          : <button type="button" onClick={signIn} disabled={busy}>Connect Phantom</button>}
-      </section>
-    </>
-  )
+  return session
+    ? <AccountWallets key={session.account.owner} session={session} disconnect={disconnect} selectedTrend={selectedTrend}
+        setDeploymentBusy={setDeploymentBusy} deploymentBusy={deploymentBusy} filters={filters} setFilters={setFilters}
+        onTrendSelect={selectTrend} excludedMints={demoExclusions.get(session.account.owner) ?? NO_EXCLUSIONS} onReset={resetDemo} />
+    : <DashboardLayout wallet={<button type="button" onClick={signIn} disabled={busy}>Connect Phantom</button>} signedOut={
+        <section className="panel" aria-labelledby="connect-title">
+          <h2 id="connect-title">Connect your wallet</h2>
+          <p>Sign in with Phantom to open Monitor, Holdings and Settings.</p>
+          <p>{DEVNET_WARNING}</p>
+          {message && <p role="status">{message}</p>}
+        </section>
+      } />
 }
 
 function AccountWallets({
-  session, disconnect, selectedTrend, setDeploymentBusy, deploymentBusy, filters, excludedMints, onReset,
+  session, disconnect, selectedTrend, setDeploymentBusy, deploymentBusy, filters, setFilters, onTrendSelect, excludedMints, onReset,
 }: DeploymentProps & {
   session: Session
   disconnect: () => void
   filters: TrendFilters
+  setFilters: (filters: TrendFilters) => void
+  onTrendSelect: (trend: TrendSelection) => void
   excludedMints: ReadonlySet<Address>
   onReset: (mints: readonly Address[]) => void
 }) {
@@ -197,6 +199,7 @@ function AccountWallets({
   const [balanceError, setBalanceError] = useState('')
   const [historyError, setHistoryError] = useState('')
   const [notice, setNotice] = useState('')
+  const [developerNotice, setDeveloperNotice] = useState('')
   const [signature, setSignature] = useState('')
   const [pending, setPending] = useState(false)
   const [trading, setTrading] = useState(false)
@@ -270,12 +273,12 @@ function AccountWallets({
     return () => window.clearInterval(timer)
   }, [session])
 
-  async function copyAddress(value: string) {
+  async function copyAddress(value: string, report = setNotice) {
     try {
       await navigator.clipboard.writeText(value)
-      setNotice('Public address copied.')
+      report('Public address copied.')
     } catch {
-      setNotice('Select the public address and copy it manually.')
+      report('Select the public address and copy it manually.')
     }
   }
 
@@ -283,7 +286,7 @@ function AccountWallets({
     try {
       requireCurrent()
     } catch {
-      setNotice('Sign in again before exporting the execution key.')
+      setDeveloperNotice('Sign in again before exporting the execution key.')
       return
     }
     if (!window.confirm('Export the disposable execution wallet private key? Anyone with this file can spend its funds.')) return
@@ -362,59 +365,89 @@ function AccountWallets({
 
   const resetDisabled = resetting || pending || deploymentBusy || trading
 
-  return (
-    <>
-      <p>Signed in as <code>{account.owner}</code> <button type="button" onClick={disconnect}>Disconnect</button></p>
-      <h3>Execution wallet · {balances ? `${formatSol(balances.execution)} SOL` : 'Balance unavailable'}</h3>
-      <p><a href={devnetExplorer('address', executionAddress)} target="_blank" rel="noreferrer">{executionAddress}</a></p>
-      <button type="button" onClick={() => copyAddress(executionAddress)}>Copy execution address</button>
-      <p>To deposit, switch Phantom to Solana Devnet and send devnet SOL to this address. Then refresh to load the confirmed deposit.</p>
-      <details>
-        <summary>Developer settings</summary>
-        <h3>Treasury wallet · {balances ? `${formatSol(balances.treasury)} SOL` : 'Balance unavailable'}</h3>
-        <p><a href={devnetExplorer('address', treasuryAddress)} target="_blank" rel="noreferrer">{treasuryAddress}</a></p>
-        <button type="button" onClick={() => copyAddress(treasuryAddress)}>Copy treasury address</button>
-        <p>The presenter can fund this address with devnet SOL separately.</p>
-        <button type="button" onClick={downloadExecutionKey}>Export execution private key</button>
-      </details>
-      <p><button type="button" disabled={refreshing} onClick={refresh}>Refresh balances and history</button></p>
-      {balanceError && <p role="status">{balanceError}</p>}
-      <form onSubmit={submitWithdrawal}>
-        <h3>Withdraw devnet SOL</h3>
-        <p><label>Destination address <input required value={destination} onChange={event => setDestination(event.target.value)} disabled={pending} /></label></p>
-        <p><label>Amount in SOL <input required inputMode="decimal" placeholder="0.01" value={amount} onChange={event => setAmount(event.target.value)} disabled={pending} /></label></p>
-        <button type="submit" disabled={pending}>Withdraw from execution wallet</button>
-      </form>
-      {notice && <p role="status">{notice}</p>}
-      {signature && <p><a href={devnetExplorer('tx', signature)} target="_blank" rel="noreferrer">View withdrawal on devnet Explorer</a></p>}
-      <h3>Confirmed wallet activity</h3>
-      {historyError && <p role="status">{historyError}</p>}
-      {history.length === 0 ? <p>No confirmed SOL balance changes loaded.</p> : (
-        <ul>{history.map(record => (
-          <li key={recordKey(record)}>
-            {record.wallet === executionAddress ? 'Execution' : 'Treasury'} · {formatSol(BigInt(record.change))} SOL net
-            {record.fee !== '0' && ` · ${formatSol(BigInt(record.fee))} SOL network fee included`}
-            {' · '}<a href={devnetExplorer('tx', record.signature)} target="_blank" rel="noreferrer">View transaction</a>
-          </li>
-        ))}</ul>
-      )}
-      <DeploymentConsole account={account} requireCurrent={requireCurrent} refreshWallet={refresh} selectedTrend={selectedTrend}
-        creatorPercent={creatorPercent} setDeploymentBusy={setDeploymentBusy} monitor={monitor}
-        receipts={deployments} readError={deploymentError} onDeployed={receipt => setDeployments(previous => [receipt, ...previous])} />
-      <HoldingsConsole account={account} tokens={demoTokens} deployments={deployments} executionSol={balances?.execution}
-        requireCurrent={requireCurrent} refreshWallet={refresh} onTradeBusy={setTrading} />
-      <section aria-labelledby="settings-title">
-        <h2 id="settings-title">Settings</h2>
-        <CreatorAllocationSetting owner={account.owner} value={creatorPercent} requireCurrent={requireCurrent} onSave={setCreatorPercent} />
-        <p><a href="#trend-filters">Edit Monitor filters</a>{' '}
-          <button type="button" onClick={saveMonitorPreferences}>Save Monitor preferences</button></p>
-        {showResetReview ? <>
-          <p>Reset clears simulated markets and restores the sample trends. Existing devnet tokens and SOL stay in their wallets. A new demo may need more devnet SOL.</p>
-          <button type="button" disabled={resetDisabled} onClick={() => void confirmReset()}>Confirm demo reset</button>
-          {' '}<button type="button" disabled={resetting} onClick={() => setShowResetReview(false)}>Cancel reset</button>
-        </> : <button type="button" disabled={resetDisabled} onClick={() => setShowResetReview(true)}>Reset demo</button>}
-        {settingsStatus && <p role="status">{settingsStatus}</p>}
+  const wallet = (
+    <details className="wallet-menu" onKeyDown={event => {
+      if (event.key !== 'Escape' || !event.currentTarget.open) return
+      event.preventDefault()
+      event.currentTarget.open = false
+      event.currentTarget.querySelector('summary')?.focus()
+    }}>
+      <summary>Wallet · {balances ? `${formatSol(balances.execution)} SOL` : 'Balance unavailable'}</summary>
+      <section className="wallet-sheet" aria-labelledby="wallet-title">
+        <h2 id="wallet-title">Wallet</h2>
+        <p>{DEVNET_WARNING}</p>
+        <p>Signed in as <code>{account.owner}</code> <button type="button" onClick={disconnect}>Disconnect</button></p>
+        <h3>Execution wallet</h3>
+        <p><a href={devnetExplorer('address', executionAddress)} target="_blank" rel="noreferrer">{executionAddress}</a></p>
+        <button type="button" onClick={() => copyAddress(executionAddress)}>Copy execution address</button>
+        <p>To deposit, switch Phantom to Solana Devnet and send devnet SOL to this address. Then refresh to load the confirmed deposit.</p>
+        <p><button type="button" disabled={refreshing} onClick={refresh}>Refresh balances and history</button></p>
+        {balanceError && <p role="status">{balanceError}</p>}
+        <form onSubmit={submitWithdrawal}>
+          <h3>Withdraw devnet SOL</h3>
+          <p><label>Destination address <input required value={destination} onChange={event => setDestination(event.target.value)} disabled={pending} /></label></p>
+          <p><label>Amount in SOL <input required inputMode="decimal" placeholder="0.01" value={amount} onChange={event => setAmount(event.target.value)} disabled={pending} /></label></p>
+          <button type="submit" disabled={pending}>Withdraw from execution wallet</button>
+        </form>
+        {notice && <p role="status">{notice}</p>}
+        {signature && <p><a href={devnetExplorer('tx', signature)} target="_blank" rel="noreferrer">View withdrawal on devnet Explorer</a></p>}
+        <h3>Confirmed wallet activity</h3>
+        {historyError && <p role="status">{historyError}</p>}
+        {history.length === 0 ? <p>No confirmed SOL balance changes loaded.</p> : (
+          <ul>{history.map(record => (
+            <li key={recordKey(record)}>
+              {record.wallet === executionAddress ? 'Execution' : 'Treasury'} · {formatSol(BigInt(record.change))} SOL net
+              {record.fee !== '0' && ` · ${formatSol(BigInt(record.fee))} SOL network fee included`}
+              {' · '}<a href={devnetExplorer('tx', record.signature)} target="_blank" rel="noreferrer">View transaction</a>
+            </li>
+          ))}</ul>
+        )}
       </section>
-    </>
+    </details>
+  )
+
+  return (
+    <DashboardLayout wallet={wallet} panes={{
+      Monitor: <div className="monitor-grid">
+        <TrendMonitor monitor={monitor} filters={filters} setFilters={setFilters} onDeploy={onTrendSelect} deploymentBusy={deploymentBusy} />
+        <div className="panel-stack">
+          <DeploymentConsole account={account} requireCurrent={requireCurrent} refreshWallet={refresh} selectedTrend={selectedTrend}
+            creatorPercent={creatorPercent} setDeploymentBusy={setDeploymentBusy} monitor={monitor}
+            receipts={deployments} readError={deploymentError} onDeployed={receipt => setDeployments(previous => [receipt, ...previous])} />
+          <TrendActivity monitor={monitor} />
+        </div>
+      </div>,
+      Holdings: <HoldingsConsole account={account} tokens={demoTokens} deployments={deployments} executionSol={balances?.execution}
+        requireCurrent={requireCurrent} refreshWallet={refresh} onTradeBusy={setTrading} />,
+      Settings: <section aria-labelledby="settings-title">
+        <h2 id="settings-title">Settings</h2>
+        {settingsStatus && <p role="status">{settingsStatus}</p>}
+        <div className="settings-grid">
+          <MonitorPreferences monitor={monitor} filters={filters} setFilters={setFilters} save={saveMonitorPreferences} />
+          <section className="panel" aria-labelledby="deployment-settings-title">
+            <h3 id="deployment-settings-title">Deployment</h3>
+            <CreatorAllocationSetting owner={account.owner} value={creatorPercent} requireCurrent={requireCurrent} onSave={setCreatorPercent} />
+          </section>
+          <details className="panel">
+            <summary>Developer settings</summary>
+            <h3>Treasury wallet · {balances ? `${formatSol(balances.treasury)} SOL` : 'Balance unavailable'}</h3>
+            <p><a href={devnetExplorer('address', treasuryAddress)} target="_blank" rel="noreferrer">{treasuryAddress}</a></p>
+            <button type="button" onClick={() => copyAddress(treasuryAddress, setDeveloperNotice)}>Copy treasury address</button>
+            <p>For sales, send devnet SOL to this address to fund the treasury.</p>
+            <p>RPC endpoint <code>{DEVNET_RPC_URL}</code></p>
+            <button type="button" onClick={downloadExecutionKey}>Export execution private key</button>
+            {developerNotice && <p role="status">{developerNotice}</p>}
+          </details>
+          <section className="panel" aria-labelledby="reset-title">
+            <h3 id="reset-title">Demo session</h3>
+            {showResetReview ? <>
+              <p>Reset clears simulated markets and restores the sample trends. Existing devnet tokens and SOL stay in their wallets. A new demo may need more devnet SOL.</p>
+              <button type="button" disabled={resetDisabled} onClick={() => void confirmReset()}>Confirm demo reset</button>
+              {' '}<button type="button" disabled={resetting} onClick={() => setShowResetReview(false)}>Cancel reset</button>
+            </> : <button type="button" disabled={resetDisabled} onClick={() => setShowResetReview(true)}>Reset demo</button>}
+          </section>
+        </div>
+      </section>,
+    }} />
   )
 }

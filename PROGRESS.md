@@ -171,4 +171,19 @@ Settings can save the Monitor filters and start/stop preference per Phantom acco
 | Read-only devnet sell-all simulation | Resolved the actual 50,000,000 GILLA holding. With eight synthetic sells to reach an affordable quote, both simulated transfers matched the plan. The simulated execution token balance reached zero and the payout was 0.053474055 devnet SOL with a 0.00001 SOL fee. Live wallet and token balances were unchanged after the simulation and local reset. |
 | Live disposable wallet test | The official devnet faucet returned HTTP 410 when asked to fund a separate test wallet. The test spent no existing funds and did not submit a trade. |
 
-The remaining live gate is a confirmed 100% sale and reset in the funded browser. Follow the Phase 7 steps in the README, then share the sale's public Explorer link and whether reset kept balances and confirmed records visible. Phase 8 awaits approval.
+The remaining live gate is a confirmed 100% sale and reset in the funded browser. Follow the Phase 7 steps in the README, then share the sale's public Explorer link and whether reset kept balances and confirmed records visible.
+
+## Phase 8 dashboard checkpoint · 2026-12-02
+
+The user briefly tested Phase 7 and approved a bare-bones dashboard to continue testing. The work on `codex/phase-8` adds a persistent Monitor, Holdings and Settings sidebar and a global devnet SOL balance and Wallet menu. Monitor puts deployment and activity beside the trend list. Holdings groups portfolio metrics above the position list and selected token's chart and controls. Settings groups monitoring and deployment preferences, treasury funding and reset. The panes stack at narrow widths.
+
+Dashboard navigation keeps the workspace mounted, including selections, drafts, trade reviews, pending confirmations and live market activity. A graduated token reveals a disabled metadata preview. The implementation uses the existing wallet, settlement, deployment and storage paths.
+
+| Check | Result |
+| --- | --- |
+| `npm run typecheck` | Passed. |
+| `npm test` | 51 tests passed in 12 files. |
+| `npm run build` | Passed with the existing Vite JavaScript chunk size warning. |
+| Headless Chrome at `http://127.0.0.1:5173/soly/` | Visually inspected desktop and mobile layouts and verified the sidebar, global Wallet, Phantom gating, shared preferences, deployment draft and quote, selected token and continuing markets across navigation. Tested the disabled graduated metadata preview, mocked sell-all across views, reset and retained records. No transaction was broadcast. |
+
+Manual testing with the funded Phantom account remains open for the dashboard, including the Phase 7 live sale and reset. Phase 9 visual styling and hosting are deferred.

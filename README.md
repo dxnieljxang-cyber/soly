@@ -25,12 +25,12 @@ In Windows PowerShell, use `npm.cmd` in place of `npm` if script execution is bl
 ## Phase 2 live check
 
 1. In Chrome, open Phantom. Under **Settings → Developer Settings**, enable **Testnet Mode** and choose **Solana Devnet**. Use a disposable Phantom account. [Phantom's testnet instructions](https://help.phantom.com/articles/5997313271699)
-2. Open the local Vite URL and click **Connect Phantom**. Approve the connection and sign the Soly sign-in message. Confirm the execution address appears and expand **Developer settings** to see the separate treasury address.
+2. Open the local Vite URL and click **Connect Phantom**. Approve the connection and sign the Soly sign-in message. Open **Wallet** in the header to find the execution address, and go to **Settings → Developer settings** for the treasury address.
 3. Copy the execution address and send it a small amount from Phantom using **Solana Devnet**. For the live check, **0.02 devnet SOL** is enough for the deposit and withdrawal. Use **Refresh balances and history** to verify the confirmed deposit. If devnet SOL is unavailable, report the sign-in result and the funding blocker.
 4. In Soly, enter your disposable Phantom public address as the withdrawal destination and **0.01 SOL** as the amount. Verify there is no Phantom withdrawal prompt. Keep the tab open while it is pending, then confirm that the balance and the devnet Explorer transaction reflect the transfer and network fee.
 5. Disconnect and sign in again with the same Phantom account. Verify the public addresses and confirmed history are still present. If testing with a second Phantom account, sign in again and verify that its addresses and history are separate.
 
-The proposed classroom demo targets are 2 devnet SOL for execution and 20 devnet SOL for treasury, subject to funding availability. The treasury can be funded separately by sending devnet SOL to the public address shown in **Developer settings**. Treasury funding is unnecessary for the withdrawal check.
+The proposed classroom demo targets are 2 devnet SOL for execution and 20 devnet SOL for treasury, subject to funding availability. Send devnet SOL to the treasury's public address under **Settings → Developer settings** to fund it separately. Treasury funding is unnecessary for the withdrawal check.
 
 Wallets are stored per browser origin and Phantom account. Keep using the same local URL to access funded wallets. Soly's local wallet keys are unencrypted and intended only for disposable devnet wallets. If a pending withdrawal tab closes, check its devnet Explorer signature and refresh activity before trying again. Refresh imports recent confirmed wallet activity and keeps previously recorded changes in this browser.
 
@@ -45,7 +45,7 @@ The execution wallet funds the mint, both token accounts and the metadata accoun
 
 ## Phase 4 live check
 
-1. Refresh [the local console](http://127.0.0.1:5173/soly/) and sign in with the same Phantom account used for the Phase 3 mint. Under **Developer settings**, copy the treasury address and send it **0.1 devnet SOL** from Phantom. Use **Refresh trade balances** to verify funding.
+1. Refresh [the local dashboard](http://127.0.0.1:5173/soly/) and sign in with the same Phantom account used for the Phase 3 mint. Under **Settings → Developer settings**, copy the treasury address and send it **0.1 devnet SOL** from Phantom. Use **Refresh trade balances** in Holdings to verify funding.
 2. Under **Trade on devnet**, select the Phase 3 token. Review a **0.01 SOL** buy, check the token output and fee, then click **Confirm buy** once. Wait for **Trade finalized**.
 3. Switch to **Sell**, leave **25%** selected, and review and confirm the sale. Wait for **Trade finalized**, then share both public **Transaction** links from **Confirmed trades**. Each trade should settle without a Phantom transaction prompt.
 
@@ -76,5 +76,13 @@ The editable dataset is in [fixture.ts](src/core/trends/fixture.ts). Soly anchor
 3. To save your current filters and start/stop choice, click **Save Monitor preferences** under **Settings**. Click **Reset demo**, then **Confirm demo reset**. Check that **Holdings** has zero active positions and that both wallet balances, settings, confirmed trades and deployment receipts remain available.
 
 Reset starts a fresh demo in the current page. Reloading the page can reopen positions backed by existing on-chain balances. The one-cent archive threshold uses a fixed reference rate of $100 per SOL for the classroom simulation.
+
+## Phase 8 dashboard
+
+- **Monitor** opens after Phantom sign-in. Choose **Deploy** on a trend to use the adjacent deployment pane. Expand a token under **Deployment receipts** for the Explorer links.
+- **Holdings** shows the portfolio above the position list and selected token. Select a position to see its chart, simulated graduation, and trade controls. Graduated tokens show a read-only metadata preview.
+- **Settings** contains the creator allocation, Monitor preferences, developer funding details, and demo reset. Use **Wallet** in the header for deposit instructions, withdrawals, confirmed SOL activity, and disconnect.
+
+The workspace keeps quotes, drafts, and market activity in the same browser session while you navigate. Each trade quote still expires after 30 seconds.
 
 See [PROGRESS.md](PROGRESS.md) for the checkpoint and remaining validation.
