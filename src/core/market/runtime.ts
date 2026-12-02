@@ -4,9 +4,9 @@ import { TOKEN_SUPPLY } from '../deployment/token'
 import { INITIAL_RESERVES, priceInSol, quoteCurve, type CurveQuote, type Reserves } from './curve'
 
 const profiles = {
-  bullish: { buyChance: 0.72, buyBps: [180, 780], sellBps: [180, 650], delay: [1800, 4500] },
-  stagnant: { buyChance: 0.50, buyBps: [150, 650], sellBps: [150, 650], delay: [2800, 5800] },
-  declining: { buyChance: 0.27, buyBps: [140, 550], sellBps: [220, 900], delay: [2500, 5300] },
+  bullish: { buyChance: 0.72, buyBps: [180, 780], sellBps: [180, 650], delay: [1800, 2000] },
+  stagnant: { buyChance: 0.50, buyBps: [150, 650], sellBps: [150, 650], delay: [1900, 2100] },
+  declining: { buyChance: 0.27, buyBps: [140, 550], sellBps: [220, 900], delay: [2000, 2200] },
 } as const
 
 export const GRADUATION_RAISE = 8_500_000_000n

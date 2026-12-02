@@ -37,6 +37,26 @@ test('seeded scheduling assigns three different profiles and stays deterministic
   expect(run()).toEqual(run())
 })
 
+test('all profiles schedule trades around two seconds apart with independent timing', () => {
+  let time = 0
+  const runtime = createMarketRuntime(randomFrom(84), () => time)
+  const keys = ['a', 'b', 'c'].map(mint => runtime.register('owner', mint))
+  runtime.activate('owner')
+  for (time = 100; time <= 10_000; time += 100) runtime.tick()
+  const firstTradeTimes = keys.map(key => runtime.snapshot(key)!.events[0].time)
+  expect(new Set(firstTradeTimes).size).toBeGreaterThan(1)
+  for (const key of keys) {
+    const events = runtime.snapshot(key)!.events
+    expect(events.length).toBeGreaterThanOrEqual(4)
+    let previousTime = 0
+    for (const event of events) {
+      expect(event.time - previousTime).toBeGreaterThanOrEqual(1800)
+      expect(event.time - previousTime).toBeLessThanOrEqual(2200)
+      previousTime = event.time
+    }
+  }
+})
+
 test('the launch bias and later profile produce different directions with the same random draw', () => {
   let time = 0
   let draw = 0.65

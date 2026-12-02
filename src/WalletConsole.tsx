@@ -34,7 +34,7 @@ export function WalletConsole() {
   useEffect(() => {
     if (!activeOwner) return
     const deactivate = sessionMarkets.activate(activeOwner)
-    const timer = window.setInterval(sessionMarkets.tick, 250)
+    const timer = window.setInterval(sessionMarkets.tick, 100)
     return () => {
       deactivate()
       window.clearInterval(timer)

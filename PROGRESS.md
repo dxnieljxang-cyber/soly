@@ -97,3 +97,7 @@ No manual action is required for this phase. Phase 6 adds preloaded trends, filt
 ### Volatility adjustment · 2026-12-01
 
 Simulated order sizes now scale with virtual liquidity, with a cap based on 30 virtual SOL. A 28% chance of a larger order applies to both buys and sells. Seeded tests verify sharp upward and downward price changes before and after graduation, along with the sizing cap. All 34 tests, TypeScript checks and the production build passed.
+
+### Chart cadence adjustment · 2026-12-01
+
+Before graduation, the three profiles now schedule simulated trades 1.8–2.2 seconds apart with randomized timing. The chart updates from each accepted trade. Graduation applies the existing fourfold speed increase. Headless Chrome observed two updates in about 3.8 seconds. All 35 tests and the type-checked production build passed.

@@ -53,7 +53,7 @@ The execution wallet pays the network fee. The treasury needs real devnet SOL fo
 
 ## Phase 5 market demo
 
-1. Sign in with the Phantom account used for deployment and find **Simulated market** under **Trade on devnet**. The chart, reserves, volume and trade feed update from the same market events.
+1. Sign in with the Phantom account used for deployment and find **Simulated market** under **Trade on devnet**. The chart, reserves, volume and trade feed update about every two seconds before graduation.
 2. Select a different mint if you have more than one. Each mint has an independent directional profile and keeps running while you view another mint. Opening a trade review pauses that mint for up to 30 seconds or through settlement if you confirm.
 3. A market graduates at **8.5 net virtual SOL raised** above its **3 SOL** starting reserve. The progress bar stays full, and simulated trades are scheduled roughly four times as often.
 
