@@ -65,6 +65,8 @@ Market history lives in the current browser session. Reloading starts fresh mark
 2. Click **Deploy** on a trend, then select a suggested name and ticker or edit them in the assisted deployment form. Set the allocation under **Wallet → Developer settings**.
 3. Click **Review deployment** to see the allocations and live fee estimate. **Confirm devnet deployment** submits the atomic mint transaction. The Monitor activity feed shows the deployment status and the console shows the finalized receipt.
 
+The timer starts when you click **Confirm devnet deployment** and stops after Soly verifies the finalized mint. **Deployment time** on the receipt shows that duration, including the devnet confirmation wait.
+
 The editable dataset is in [fixture.ts](src/core/trends/fixture.ts). Soly anchors the newest trend to page load and keeps the original time gaps for recency testing. The displayed growth percentage uses each trend's baseline tweet count. Multiple keyword terms must all match the trend's title, hashtags or keywords.
 
 See [PROGRESS.md](PROGRESS.md) for the checkpoint and remaining validation.

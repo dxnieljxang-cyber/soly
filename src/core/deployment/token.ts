@@ -111,6 +111,7 @@ export interface DeploymentReceipt {
   fee: string
   metadata?: Address
   totalCost?: string
+  durationMs?: number
   image: 'placeholder'
 }
 

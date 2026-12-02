@@ -12,6 +12,7 @@ function isReceipt(value: unknown): value is DeploymentReceipt {
     [receipt.creatorAmount, receipt.treasuryAmount, receipt.fee].every(value => typeof value === 'string' && /^\d+$/.test(value)) &&
     (receipt.metadata === undefined || (typeof receipt.metadata === 'string' && isAddress(receipt.metadata))) &&
     (receipt.totalCost === undefined || (typeof receipt.totalCost === 'string' && /^\d+$/.test(receipt.totalCost))) &&
+    (receipt.durationMs === undefined || (Number.isSafeInteger(receipt.durationMs) && receipt.durationMs >= 0)) &&
     typeof receipt.signature === 'string' && isSignature(receipt.signature)
 }
 

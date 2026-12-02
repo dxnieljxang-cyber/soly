@@ -15,6 +15,23 @@ function displayTokens(amount: bigint) {
   return (amount / 10n ** BigInt(TOKEN_DECIMALS)).toLocaleString('en-US')
 }
 
+function displayDuration(durationMs: number) {
+  return `${(durationMs / 1_000).toFixed(1)} s`
+}
+
+function DeploymentTimer({ startedAt }: { startedAt: number }) {
+  const [elapsedMs, setElapsedMs] = useState(0)
+
+  useEffect(() => {
+    const update = () => setElapsedMs(performance.now() - startedAt)
+    update()
+    const interval = window.setInterval(update, 100)
+    return () => window.clearInterval(interval)
+  }, [startedAt])
+
+  return <p>Deployment elapsed time {displayDuration(elapsedMs)}</p>
+}
+
 export interface DeploymentSelection extends TrendSelection {
   revision: number
 }
@@ -71,6 +88,10 @@ export function DeploymentConsole({ selectedTrend, ...wallet }: WalletProps & { 
             <dd>{displayTokens(TOKEN_SUPPLY)} tokens · {TOKEN_DECIMALS} decimals</dd>
             <dt>Verified authorities</dt>
             <dd>Mint authority revoked · Freeze authority disabled</dd>
+            {receipt.durationMs !== undefined && <>
+              <dt>Deployment time</dt>
+              <dd>{displayDuration(receipt.durationMs)}</dd>
+            </>}
             <dt>Network fee</dt>
             <dd>{formatSol(BigInt(receipt.fee))} SOL</dd>
             {receipt.totalCost && <>
@@ -97,6 +118,7 @@ function AssistedDeploymentForm({
   const [status, setStatus] = useState('')
   const [signature, setSignature] = useState('')
   const [completed, setCompleted] = useState(false)
+  const [deploymentStartedAt, setDeploymentStartedAt] = useState<number>()
   const inFlight = useRef(false)
 
   function chooseSuggestion(index: number) {
@@ -133,15 +155,17 @@ function AssistedDeploymentForm({
 
   async function confirmDeployment() {
     if (inFlight.current || completed || !quote) return
+    const startedAt = performance.now()
     inFlight.current = true
     setBusy(true)
     setDeploymentBusy(true)
+    setDeploymentStartedAt(startedAt)
     setSignature('')
     setStatus('Checking the execution balance and deployment quote…')
     const preventReload = (event: BeforeUnloadEvent) => event.preventDefault()
     let submitted = false
     try {
-      const receipt = await deployToken({
+      const verified = await deployToken({
         rpc: devnetRpc, locks: navigator.locks, quote, requireCurrent,
         onPending: value => {
           submitted = true
@@ -151,6 +175,7 @@ function AssistedDeploymentForm({
           trendMonitor.logDeployment(`${quote.plan.name} (${quote.plan.ticker}) is pending on devnet.`)
         },
       })
+      const receipt = { ...verified, durationMs: Math.round(performance.now() - startedAt) }
       setCompleted(true)
       onDeployed(receipt)
       trendMonitor.logDeployment(`${receipt.name} (${receipt.ticker}) finalized and was verified on devnet.`)
@@ -169,6 +194,7 @@ function AssistedDeploymentForm({
       trendMonitor.logDeployment(message)
     } finally {
       window.removeEventListener('beforeunload', preventReload)
+      setDeploymentStartedAt(undefined)
       setQuote(undefined)
       if (submitted) await refreshWallet()
       inFlight.current = false
@@ -202,6 +228,7 @@ function AssistedDeploymentForm({
       )}
       <p>Name and ticker are published on devnet at deployment and are permanent. Soly uses a local placeholder image.</p>
       {status && <p role="status">{status}</p>}
+      {deploymentStartedAt !== undefined && <DeploymentTimer startedAt={deploymentStartedAt} />}
       {signature && !completed &&
         <p><a href={devnetExplorer('tx', signature)} target="_blank" rel="noreferrer">View deployment transaction on devnet</a></p>}
     </>

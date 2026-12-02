@@ -26,6 +26,7 @@ Soly is a browser-based Solana devnet token deployment and asset management prot
 - Combined activity feed for monitoring and deployment status; simple start/stop for monitoring updates. Navigation must not restart engines.
 - Each trend has Deploy action, opening a short menu with suggested names and corresponding ticker. Only name and ticker editable there. Show estimated cost and confirm action. Use creator allocation from Settings. Placeholder image.
 - Prevent accidental duplicate submissions; no autonomous deployment. Show estimated account funding, Metaplex create fee and network fee before confirming. The receipt includes mint and metadata addresses, confirmed signature, supply, allocation, final deployment cost and devnet Explorer links.
+- Show elapsed time from deployment confirmation through finalized mint verification. Save the duration with the verified deployment receipt.
 
 ## 5. Token creation
 - Standard SPL token; fixed supply 1,000,000,000; 6 decimals. Creator allocation editable in Settings (proposed default 5%); remainder goes to treasury. Validate allocation and maintain adequate inventory for trading. Mint authority revoked after minting; freeze authority disabled. No automatic initial purchase or liquidity contribution.

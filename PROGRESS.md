@@ -139,4 +139,19 @@ With user approval, PRD 1.2 adds immutable Metaplex name and ticker metadata to 
 | Read-only devnet simulation | The transaction produced verified `Soly Metadata Check` (`SMC`) metadata, fixed supply, allocations and revoked authorities. The simulated debit matched the quote of 0.013952325 devnet SOL (0.003942325 account funding, 0.01 Metaplex, 0.00001 network). No transaction was broadcast. |
 | Headless Chrome at `http://127.0.0.1:5173/soly/` | Rendered the name and ticker and itemized quote. An unfunded disposable wallet was blocked before broadcast. No browser runtime errors were observed. |
 
-Latest checkpoint branch is `codex/token-metadata`. The live check requires one new mint with the funded execution wallet. Open the mint address in devnet Explorer to check the displayed identity and share the public deployment signature. Phase 7 has not started.
+Checkpoint branch is `codex/token-metadata`.
+
+The public devnet RPC verified the finalized Gilla (`GILLA`) deployment. The mint's Metaplex account contained the name and ticker. The transaction credited the execution wallet with 50,000,000 GILLA and the treasury with 950,000,000 GILLA. The execution wallet still held its full allocation at the time of the check. [Deployment transaction](https://explorer.solana.com/tx/5sBgpmjqDTk4hK12EAW5CJHgb9atiYvSM1gLUxKqt8ASJpJFieKA7FjsdiEXZQhyMfirJBi4stW2hcXcTWSz5K7G?cluster=devnet)
+
+### Deployment timer · 2026-12-02
+
+The assisted deployment form counts elapsed time from **Confirm devnet deployment** through final verification. Verified receipts save the duration and display it to the nearest tenth of a second. If deployment fails, the timer clears without saving a receipt. Older receipts remain readable without a duration.
+
+| Check | Result |
+| --- | --- |
+| `npm run typecheck` | Passed. |
+| `npm test` | 43 tests passed in 10 files. |
+| `npm run build` | Passed with the existing Vite warning for a JavaScript chunk over 500 kB. |
+| Headless Chrome at `http://127.0.0.1:5173/soly/` | Mocked deployments verified that the timer stays hidden during quote review, advances after confirmation, clears on failure, and saves a fixed duration that persists across reconnect. No transaction was sent or browser exception observed. |
+
+The timer can be observed on the next live deployment. Phase 7 awaits approval.
