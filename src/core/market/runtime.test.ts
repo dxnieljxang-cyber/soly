@@ -1,7 +1,8 @@
 import { signature } from '@solana/kit'
 import { expect, test } from 'vitest'
 import { INITIAL_RESERVES, priceInSol, quoteCurve } from './curve'
-import { chartPoints, createMarketRuntime, GRADUATION_RAISE, marketMetrics } from './runtime'
+import { CANDLE_INTERVAL_MS, CANDLE_WINDOW } from './candles'
+import { createMarketRuntime, GRADUATION_RAISE, marketMetrics } from './runtime'
 
 const receipt = signature('1'.repeat(64))
 
@@ -94,13 +95,13 @@ test.each([false, true])('larger simulated trades make sharp moves in both direc
   time += 6_000
   runtime.tick()
   const peak = priceInSol(runtime.read(key))
-  expect(peak).toBeGreaterThan(originalPrice * 1.4)
+  expect(peak).toBeGreaterThan(originalPrice * 1.55)
   expect(runtime.snapshot(key)?.events.at(-1)).toMatchObject({ source: 'simulated', quote: { direction: 'buy' } })
 
   draws.push(0.99, 0.10, 0.50)
   time += 6_000
   runtime.tick()
-  expect(priceInSol(runtime.read(key))).toBeLessThan(peak * 0.72)
+  expect(priceInSol(runtime.read(key))).toBeLessThan(peak * 0.66)
   expect(runtime.snapshot(key)?.events.at(-1)).toMatchObject({ source: 'simulated', quote: { direction: 'sell' } })
   expect(runtime.read(key).sol).toBeGreaterThan(0n)
   expect(runtime.read(key).tokens).toBeGreaterThan(0n)
@@ -117,8 +118,8 @@ test('the sizing cap limits large buys when virtual liquidity grows', () => {
   draws.push(0.10, 0.10, 0.99)
   time += 6_000
   runtime.tick()
-  expect(runtime.snapshot(key)?.events.at(-1)?.quote.solAmount).toBeLessThanOrEqual(8_400_000_000n)
-  expect(runtime.snapshot(key)?.events.at(-1)?.quote.solAmount).toBeGreaterThan(8_000_000_000n)
+  expect(runtime.snapshot(key)?.events.at(-1)?.quote.solAmount).toBeLessThanOrEqual(10_800_000_000n)
+  expect(runtime.snapshot(key)?.events.at(-1)?.quote.solAmount).toBeGreaterThan(10_000_000_000n)
 })
 
 test('accepted events drive the chart, volume, liquidity and market cap', () => {
@@ -136,10 +137,13 @@ test('accepted events drive the chart, volume, liquidity and market cap', () => 
   expect(snapshot.events.at(-1)).toMatchObject({ source: 'settled', signature: receipt, quote: realBuy })
   expect(snapshot.reserves).toBe(realBuy.after)
   expect(snapshot.volume).toBe(snapshot.events.reduce((sum, event) => sum + event.quote.solAmount, 0n))
-  expect(chartPoints(snapshot)).toEqual([
-    { time: 0, price: priceInSol(INITIAL_RESERVES) },
-    ...snapshot.events.map(event => ({ time: event.time, price: priceInSol(event.quote.after) })),
-  ])
+  for (const candle of snapshot.candles) {
+    const events = snapshot.events.filter(event => Math.floor(event.time / CANDLE_INTERVAL_MS) * CANDLE_INTERVAL_MS === candle.time)
+    const open = priceInSol(events[0].quote.before)
+    const prices = [open, ...events.map(event => priceInSol(event.quote.after))]
+    expect(candle).toEqual({ time: candle.time, open, high: Math.max(...prices), low: Math.min(...prices), close: prices.at(-1) })
+  }
+  expect(snapshot.candles.at(-1)?.close).toBe(priceInSol(realBuy.after))
   expect(marketMetrics(snapshot)).toMatchObject({
     price: priceInSol(realBuy.after),
     liquidityLamports: 2n * realBuy.after.sol,
@@ -222,5 +226,6 @@ test('event history stays bounded while session volume and count include all tra
   expect(snapshot.events).toHaveLength(120)
   expect(snapshot.events[0].sequence).toBe(61)
   expect(snapshot.volume).toBe(volume)
-  expect(chartPoints(snapshot)).toHaveLength(120)
+  expect(snapshot.candles[0].time).toBeGreaterThan(time - CANDLE_INTERVAL_MS * CANDLE_WINDOW)
+  expect(snapshot.candles.at(-1)?.close).toBe(priceInSol(snapshot.reserves))
 })

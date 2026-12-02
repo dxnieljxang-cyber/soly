@@ -1,58 +1,82 @@
 import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react'
 import { devnetExplorer } from './core/blockchain/network'
+import { CANDLE_INTERVAL_MS, type Candle } from './core/market/candles'
 import { formatTokens } from './core/market/curve'
-import { chartPoints, marketMetrics, sessionMarkets, type MarketSnapshot } from './core/market/runtime'
+import { marketMetrics, sessionMarkets } from './core/market/runtime'
 import { formatSol } from './core/wallet/amount'
 
 function formatPrice(price: number) {
   return price < 1e-12 ? price.toExponential(3) : price.toLocaleString('en-US', { maximumFractionDigits: 12 })
 }
 
-function PriceChart({ snapshot }: { snapshot: MarketSnapshot }) {
+const clockTime = new Intl.DateTimeFormat(undefined, { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false })
+
+function PriceChart({ candles }: { candles: readonly Candle[] }) {
   const canvas = useRef<HTMLCanvasElement>(null)
+  const last = candles.at(-1)
 
   useEffect(() => {
     const context = canvas.current?.getContext('2d')
     if (!context || !canvas.current) return
     const { width, height } = canvas.current
-    const points = chartPoints(snapshot)
-    const prices = points.map(point => point.price)
-    const minimum = Math.min(...prices)
-    const maximum = Math.max(...prices)
-    const spread = maximum - minimum
-    const duration = Math.max(1, points.at(-1)!.time - points[0].time)
+    context.clearRect(0, 0, width, height)
+    if (!last) return
+    const minimum = Math.min(...candles.map(candle => candle.low))
+    const maximum = Math.max(...candles.map(candle => candle.high))
+    const span = maximum - minimum || maximum * 0.02
+    const floor = minimum - span * 0.06
+    const ceiling = maximum + span * 0.06
     const left = 95
     const right = width - 12
     const top = 16
-    const bottom = height - 16
+    const bottom = height - 25
+    const slots = Math.max(8, (last.time - candles[0].time) / CANDLE_INTERVAL_MS + 1)
+    const periodWidth = (right - left) / slots
+    const bodyWidth = Math.min(17, periodWidth * 0.64)
+    const start = last.time - (slots - 1) * CANDLE_INTERVAL_MS
+    const y = (price: number) => bottom - (price - floor) / (ceiling - floor) * (bottom - top)
 
-    context.clearRect(0, 0, width, height)
     context.font = '12px sans-serif'
-    context.fillStyle = '#1e293b'
-    context.fillText(formatPrice(maximum), 4, top + 4)
-    if (spread > 0) context.fillText(formatPrice(minimum), 4, bottom + 4)
-    context.strokeStyle = '#a0aec0'
     context.lineWidth = 1
-    context.strokeRect(left, top, right - left, bottom - top)
-    context.beginPath()
-    context.strokeStyle = '#14684a'
-    context.lineWidth = 2
-    for (const [index, point] of points.entries()) {
-      const x = left + (point.time - points[0].time) / duration * (right - left)
-      const y = spread ? bottom - (point.price - minimum) / spread * (bottom - top) : (top + bottom) / 2
-      if (index === 0) context.moveTo(x, y)
-      else context.lineTo(x, y)
-      if (index === points.length - 1 && points.length === 1) {
-        context.lineTo(x + 2, y)
-      }
+    context.textAlign = 'left'
+    for (const price of maximum === minimum ? [maximum] : [maximum, (maximum + minimum) / 2, minimum]) {
+      const height = y(price)
+      context.fillStyle = '#334155'
+      context.fillText(formatPrice(price), 4, height + 4, left - 12)
+      context.strokeStyle = '#cbd5e1'
+      context.beginPath()
+      context.moveTo(left, height)
+      context.lineTo(right, height)
+      context.stroke()
     }
-    context.stroke()
-  }, [snapshot])
+
+    for (const candle of candles) {
+      const x = left + ((candle.time - start) / CANDLE_INTERVAL_MS + 0.5) * periodWidth
+      const color = candle.close >= candle.open ? '#168052' : '#b91c1c'
+      context.strokeStyle = color
+      context.fillStyle = color
+      context.beginPath()
+      context.moveTo(x, y(candle.high))
+      context.lineTo(x, y(candle.low))
+      context.stroke()
+      const open = y(candle.open)
+      const close = y(candle.close)
+      context.fillRect(x - bodyWidth / 2, Math.min(open, close), bodyWidth, Math.max(2, Math.abs(open - close)))
+    }
+
+    context.fillStyle = '#334155'
+    context.fillText(clockTime.format(start), left, height - 4)
+    context.textAlign = 'right'
+    context.fillText(clockTime.format(last.time), right, height - 4)
+  }, [candles, last])
 
   return (
     <figure style={{ marginInline: 0 }}>
-      <canvas ref={canvas} width={600} height={150} role="img" aria-label="Line chart of simulated market prices over time" style={{ width: '100%', maxWidth: 600, height: 'auto' }} />
-      <figcaption>Recent market prices in SOL per token</figcaption>
+      <canvas ref={canvas} width={650} height={230} role="img" aria-label="One-second candlestick chart of simulated market prices" style={{ width: '100%', maxWidth: 650, height: 'auto' }} />
+      <figcaption>
+        1-second candles · SOL per token
+        {last && <><br />Open {formatPrice(last.open)} · High {formatPrice(last.high)} · Low {formatPrice(last.low)} · Close {formatPrice(last.close)}</>}
+      </figcaption>
     </figure>
   )
 }
@@ -83,7 +107,7 @@ export function MarketPreview({ market, ticker }: { market: string; ticker: stri
       </dl>
       <p><label>Graduation <progress value={progress} max={100} /> {progress.toFixed(2)}%</label></p>
       {snapshot.graduatedAt !== null && <p role="status">Graduated. Simulated trades now occur four times as often.</p>}
-      <PriceChart snapshot={snapshot} />
+      <PriceChart candles={snapshot.candles} />
       <h4>Recent trades</h4>
       {snapshot.events.length === 0 ? <p>Waiting for the first trade.</p> : (
         <ul>{snapshot.events.slice(-6).reverse().map(event => (

@@ -1,6 +1,7 @@
 import type { Signature } from '@solana/kit'
 import { WalletError } from '../blockchain/network'
 import { TOKEN_SUPPLY } from '../deployment/token'
+import { recordCandle, type Candle } from './candles'
 import { INITIAL_RESERVES, priceInSol, quoteCurve, type CurveQuote, type Reserves } from './curve'
 
 const profiles = {
@@ -11,8 +12,8 @@ const profiles = {
 
 export const GRADUATION_RAISE = 8_500_000_000n
 export const GRADUATED_FREQUENCY_MULTIPLIER = 4
-const LARGE_TRADE_CHANCE = 0.28
-const LARGE_TRADE_BPS = [1_200, 2_800] as const
+const LARGE_TRADE_CHANCE = 0.34
+const LARGE_TRADE_BPS = [1_600, 3_600] as const
 const LAUNCH_BUY_BPS = [450, 1_400] as const
 const LAUNCH_SELL_BPS = [350, 900] as const
 const MAX_SIZING_RESERVE = 10n * INITIAL_RESERVES.sol
@@ -31,6 +32,7 @@ export interface MarketSnapshot {
   readonly initialBiasUntil: number
   readonly reserves: Reserves
   readonly events: readonly MarketEvent[]
+  readonly candles: readonly Candle[]
   readonly tradeCount: number
   readonly volume: bigint
   readonly graduatedAt: number | null
@@ -55,14 +57,6 @@ export function marketMetrics(snapshot: MarketSnapshot) {
     liquidityLamports: 2n * reserves.sol,
     progress,
   }
-}
-
-export function chartPoints(snapshot: MarketSnapshot) {
-  const points = snapshot.events.map(event => ({ time: event.time, price: priceInSol(event.quote.after) }))
-  if (snapshot.events.length === snapshot.tradeCount) {
-    points.unshift({ time: snapshot.createdAt, price: priceInSol(INITIAL_RESERVES) })
-  }
-  return points
 }
 
 export function createMarketRuntime(random = Math.random, now = Date.now) {
@@ -109,7 +103,7 @@ export function createMarketRuntime(random = Math.random, now = Date.now) {
       owner, nextAt: createdAt, holds: 0,
       snapshot: {
         profile: nextProfile(owner), createdAt, initialBiasUntil: createdAt + between([60_000, 120_000]),
-        reserves: INITIAL_RESERVES, events: [], tradeCount: 0, volume: 0n, graduatedAt: null,
+        reserves: INITIAL_RESERVES, events: [], candles: [], tradeCount: 0, volume: 0n, graduatedAt: null,
       },
     }
     schedule(market, createdAt)
@@ -124,16 +118,18 @@ export function createMarketRuntime(random = Math.random, now = Date.now) {
 
   function accept(key: string, market: Market, quote: CurveQuote, time: number, origin: EventOrigin) {
     const previous = market.snapshot
+    const tradeTime = Math.max(time, previous.events.at(-1)?.time ?? previous.createdAt)
     const sequence = previous.tradeCount + 1
     const graduatedAt = previous.graduatedAt ??
-      (quote.after.sol - INITIAL_RESERVES.sol >= GRADUATION_RAISE ? time : null)
+      (quote.after.sol - INITIAL_RESERVES.sol >= GRADUATION_RAISE ? tradeTime : null)
     market.snapshot = {
       ...previous,
       reserves: quote.after,
       tradeCount: sequence,
       volume: previous.volume + quote.solAmount,
       graduatedAt,
-      events: [...previous.events, { ...origin, time, sequence, quote }].slice(-MAX_EVENTS),
+      events: [...previous.events, { ...origin, time: tradeTime, sequence, quote }].slice(-MAX_EVENTS),
+      candles: recordCandle(previous.candles, tradeTime, priceInSol(quote.before), priceInSol(quote.after)),
     }
     schedule(market, time)
     notify(key)

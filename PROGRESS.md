@@ -101,3 +101,9 @@ Simulated order sizes now scale with virtual liquidity, with a cap based on 30 v
 ### Chart cadence adjustment · 2026-12-01
 
 Before graduation, the three profiles now schedule simulated trades 1.8–2.2 seconds apart with randomized timing. The chart updates from each accepted trade. Graduation applies the existing fourfold speed increase. Headless Chrome observed two updates in about 3.8 seconds. All 35 tests and the type-checked production build passed.
+
+### One-second candlesticks · 2026-12-02
+
+The user's candlestick request supersedes the PRD's line chart format. Soly builds one-second open, high, low and close values from the same accepted trades as the reserves and feed. The chart leaves intervals without trades empty. The larger simulated order chance is now 34%, with a 16–36% sizing range applied to both directions and the existing liquidity cap.
+
+All 37 tests and the type-checked production build passed. Tests covered candle boundaries, retention, and sharper moves before and after graduation. Headless Chrome rendered both green and red candles, verified token switching and quote holds, and observed two pre-graduation updates in about 3.8 seconds.
