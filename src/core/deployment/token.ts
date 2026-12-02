@@ -14,6 +14,9 @@ import { checkTransaction, quoteFee, submitOnce, waitForRpc, walletWriteLock } f
 import type { LocalAccount } from '../storage/account'
 import { fetchWalletTransaction } from '../wallet/activity'
 import { formatSol } from '../wallet/amount'
+import {
+  createTokenMetadata, METADATA_ACCOUNT_SIZE, METADATA_CREATE_FEE, METADATA_NAME_BYTES, METADATA_TICKER_LENGTH, verifyTokenMetadata,
+} from './metadata'
 
 export const TOKEN_DECIMALS = 6
 export const TOKEN_SUPPLY = 1_000_000_000n * 10n ** BigInt(TOKEN_DECIMALS)
@@ -32,8 +35,15 @@ export function parseCreatorAllocation(percentInput: string) {
 export function validateTokenDraft(nameInput: string, tickerInput: string, percentInput: string) {
   const name = nameInput.trim()
   const ticker = tickerInput.trim().toUpperCase()
-  if (!name || name.length > 32) throw new WalletError('Enter a token name between 1 and 32 characters.')
-  if (!/^[A-Z0-9]{1,10}$/.test(ticker)) throw new WalletError('Enter a ticker with 1 to 10 letters or digits.')
+  if (!name || new TextEncoder().encode(name).length > METADATA_NAME_BYTES) {
+    throw new WalletError('Enter a token name that fits within 32 bytes. Accents and emoji may use more than one byte.')
+  }
+  if (/[\u0000\uD800-\uDFFF]/u.test(name)) {
+    throw new WalletError('Enter a valid token name.')
+  }
+  if (!ticker || ticker.length > METADATA_TICKER_LENGTH || !/^[A-Z0-9]+$/.test(ticker)) {
+    throw new WalletError('Enter a ticker with 1 to 10 letters or digits.')
+  }
   const allocation = parseCreatorAllocation(percentInput)
   const creatorAmount = TOKEN_SUPPLY * allocation / 10_000n
   return { name, ticker, creatorAmount, treasuryAmount: TOKEN_SUPPLY - creatorAmount }
@@ -43,9 +53,10 @@ type TokenDraft = ReturnType<typeof validateTokenDraft>
 
 export async function buildMintPlan(payer: KeyPairSigner, treasury: Address, newMint: KeyPairSigner, mintRent: bigint, draft: TokenDraft) {
   const mint = newMint.address
-  const [[creatorToken], [treasuryToken]] = await Promise.all([
+  const [[creatorToken], [treasuryToken], { metadata, instruction: writeMetadata }] = await Promise.all([
     findAssociatedTokenPda({ owner: payer.address, tokenProgram: TOKEN_PROGRAM_ADDRESS, mint }),
     findAssociatedTokenPda({ owner: treasury, tokenProgram: TOKEN_PROGRAM_ADDRESS, mint }),
+    createTokenMetadata(payer, mint, draft),
   ])
   const instructions = [
     getCreateAccountInstruction({ payer, newAccount: newMint, lamports: mintRent, space: getMintSize(), programAddress: TOKEN_PROGRAM_ADDRESS }),
@@ -54,9 +65,10 @@ export async function buildMintPlan(payer: KeyPairSigner, treasury: Address, new
     getCreateAssociatedTokenIdempotentInstruction({ payer, ata: treasuryToken, owner: treasury, mint }),
     getMintToCheckedInstruction({ mint, token: creatorToken, mintAuthority: payer, amount: draft.creatorAmount, decimals: TOKEN_DECIMALS }),
     getMintToCheckedInstruction({ mint, token: treasuryToken, mintAuthority: payer, amount: draft.treasuryAmount, decimals: TOKEN_DECIMALS }),
+    writeMetadata,
     getSetAuthorityInstruction({ owned: mint, owner: payer, authorityType: AuthorityType.MintTokens, newAuthority: null }),
   ] as const
-  return { ...draft, mint, execution: payer.address, treasury, creatorToken, treasuryToken, instructions }
+  return { ...draft, mint, metadata, execution: payer.address, treasury, creatorToken, treasuryToken, instructions }
 }
 
 type MintPlan = Awaited<ReturnType<typeof buildMintPlan>>
@@ -64,10 +76,11 @@ type MintPlan = Awaited<ReturnType<typeof buildMintPlan>>
 export async function quoteDeployment(rpc: DevnetRpc, account: LocalAccount, draft: TokenDraft) {
   await assertDevnet(rpc)
   const payer = account.execution.signer
-  const [newMint, mintRent, tokenRent, minimum, latest] = await Promise.all([
+  const [newMint, mintRent, tokenRent, metadataRent, minimum, latest] = await Promise.all([
     generateKeyPairSigner(),
     rpc.getMinimumBalanceForRentExemption(BigInt(getMintSize()), { commitment: 'confirmed' }).send(rpcOptions()),
     rpc.getMinimumBalanceForRentExemption(BigInt(getTokenSize()), { commitment: 'confirmed' }).send(rpcOptions()),
+    rpc.getMinimumBalanceForRentExemption(METADATA_ACCOUNT_SIZE, { commitment: 'confirmed' }).send(rpcOptions()),
     rpc.getMinimumBalanceForRentExemption(0n, { commitment: 'confirmed' }).send(rpcOptions()),
     rpc.getLatestBlockhash({ commitment: 'confirmed' }).send(rpcOptions()),
   ])
@@ -77,7 +90,11 @@ export async function quoteDeployment(rpc: DevnetRpc, account: LocalAccount, dra
   ))
   const fee = await quoteFee(rpc, message)
   if (fee === null) throw new WalletError('Devnet did not return a deployment fee. Review the deployment again.')
-  return { plan, message, fee, rent: mintRent + 2n * tokenRent, minimum, lastValidBlockHeight: latest.value.lastValidBlockHeight }
+  const accountFunding = mintRent + 2n * tokenRent + metadataRent
+  return {
+    plan, message, fee, accountFunding, metadataFee: METADATA_CREATE_FEE,
+    totalCost: accountFunding + METADATA_CREATE_FEE + fee, minimum, lastValidBlockHeight: latest.value.lastValidBlockHeight,
+  }
 }
 
 export type DeploymentQuote = Awaited<ReturnType<typeof quoteDeployment>>
@@ -92,13 +109,15 @@ export interface DeploymentReceipt {
   treasuryAmount: string
   signature: Signature
   fee: string
+  metadata?: Address
+  totalCost?: string
   image: 'placeholder'
 }
 
 type MintAccount = { owner: Address; data: Base64EncodedDataResponse } | null
 
 export function verifyMintAccounts(plan: MintPlan, accounts: readonly MintAccount[]) {
-  const [mint, creator, treasury] = accounts
+  const [mint, creator, treasury, metadata] = accounts
   if (mint?.owner !== TOKEN_PROGRAM_ADDRESS || creator?.owner !== TOKEN_PROGRAM_ADDRESS ||
       treasury?.owner !== TOKEN_PROGRAM_ADDRESS) return false
   const decoder = getBase64Encoder()
@@ -110,11 +129,12 @@ export function verifyMintAccounts(plan: MintPlan, accounts: readonly MintAccoun
     creatorData.mint === plan.mint && creatorData.owner === plan.execution &&
     creatorData.state === AccountState.Initialized && creatorData.amount === plan.creatorAmount &&
     treasuryData.mint === plan.mint && treasuryData.owner === plan.treasury &&
-    treasuryData.state === AccountState.Initialized && treasuryData.amount === plan.treasuryAmount
+    treasuryData.state === AccountState.Initialized && treasuryData.amount === plan.treasuryAmount &&
+    verifyTokenMetadata(plan, metadata)
 }
 
 function readMintAccounts(rpc: DevnetRpc, plan: MintPlan, slot: Slot) {
-  return rpc.getMultipleAccounts([plan.mint, plan.creatorToken, plan.treasuryToken], {
+  return rpc.getMultipleAccounts([plan.mint, plan.creatorToken, plan.treasuryToken, plan.metadata], {
     commitment: 'finalized', encoding: 'base64', minContextSlot: slot,
   }).send(rpcOptions())
 }
@@ -141,7 +161,7 @@ export async function deployToken({ rpc, locks, quote, requireCurrent, onPending
     if (height > lastValidBlockHeight || fee !== quote.fee) {
       throw new WalletError('The deployment quote expired. Review the deployment again.')
     }
-    const cost = quote.rent + quote.fee
+    const cost = quote.totalCost
     const remaining = balance.value - cost
     if (remaining < 0n || (remaining > 0n && remaining < quote.minimum)) {
       throw new WalletError(`The execution wallet needs ${formatSol(cost)} SOL for deployment, plus enough for any remaining balance to stay rent exempt.`)
@@ -166,14 +186,16 @@ export async function deployToken({ rpc, locks, quote, requireCurrent, onPending
         if (details.meta.err !== null) throw new WalletError('Devnet finalized a failed deployment. No mint was created.')
         const accounts = await readMintAccounts(rpc, plan, details.slot).catch(() => null)
         if (accounts) {
-          if (!verifyMintAccounts(plan, accounts.value)) {
-            throw new WalletError('The transaction finalized, but Soly could not verify the mint and allocations. Check the Explorer receipt before deploying again.')
+          const before = details.meta.preBalances[0]
+          const after = details.meta.postBalances[0]
+          if (before === undefined || after === undefined || before < after || !verifyMintAccounts(plan, accounts.value)) {
+            throw new WalletError('The transaction finalized, but Soly could not verify the mint, allocations or metadata. Check the Explorer receipt before deploying again.')
           }
           return {
             name: plan.name, ticker: plan.ticker, mint: plan.mint, signature, image: 'placeholder',
             creatorToken: plan.creatorToken, treasuryToken: plan.treasuryToken,
             creatorAmount: plan.creatorAmount.toString(), treasuryAmount: plan.treasuryAmount.toString(),
-            fee: details.meta.fee.toString(),
+            fee: details.meta.fee.toString(), metadata: plan.metadata, totalCost: (before - after).toString(),
           }
         }
       }

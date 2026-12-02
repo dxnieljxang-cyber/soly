@@ -20,7 +20,7 @@
 - Provide public funding addresses and balances in the test console and developer settings. Ask the user to fund wallets if needed; do not ask them to send private keys. Do not assume faucet availability. Use separate disposable test keypairs for automated tests.
 
 ## 4. Blockchain correctness
-- Fixed SPL supply of 1 billion with 6 decimals; editable creator allocation, remaining inventory to treasury, mint authority revoked, freeze authority disabled. Follow PRD for local metadata.
+- Fixed SPL supply of 1 billion with 6 decimals; editable creator allocation, remaining inventory to treasury, mint authority revoked, freeze authority disabled. Write immutable token name and ticker through the standard Metaplex Token Metadata program before revoking mint authority. Keep the metadata URI empty and the placeholder image and receipt local.
 - Use integer base units for on-chain amounts, validate inputs and round explicitly. Prefer atomic deployment where practical; track partial confirmations if multiple transactions are necessary.
 - Each real buy/sell must bundle both asset transfers in one atomic transaction signed by execution and treasury wallets. Check balances, token inventory, applicable reserve limits, fees and destination accounts. Prevent duplicate submissions and serialize competing operations. Resolve ambiguous confirmation before retrying; never blindly resend a potentially successful trade.
 - Update actual balances and transaction records based on confirmed chain results. Never fabricate a signature or mark a failed/pending operation successful. Clearly separate synthetic events from actual transfers.

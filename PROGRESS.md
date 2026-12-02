@@ -126,3 +126,17 @@ Phase 7 covers holdings, portfolio and P&L, settings, and reset.
 Replaced the six classroom examples with all 13 rows from `soly_trends.csv`. The fixture preserves the source fields and timestamp gaps, anchoring the newest row to page load for repeatable recency tests. With user approval, the full AMLO trend title was kept and its token suggestion shortened to **AMLO Masacres (AMLO)**. An extra comparison checked every imported field against the CSV. All 42 tests and the type-checked production build passed, and Vite served the updated fixture.
 
 The user reported that Monitor appeared while signed out. Monitor now opens after Phantom signature verification and local wallet loading, and its timer stops when the session ends. Headless Chrome verified the hidden state before and during sign-in, all 13 trends and assisted deployment selection after sign-in, and the hidden state after disconnect. All 43 tests and the type-checked production build passed.
+
+### On-chain token name and ticker · 2026-12-02
+
+With user approval, PRD 1.2 adds immutable Metaplex name and ticker metadata to new devnet deployments. The atomic mint transaction writes metadata before revoking mint authority. The URI is empty and the placeholder image stays local. The quote itemizes account funding, the Metaplex create fee and the network fee. Soly verifies the metadata and token accounts after finalization before saving a receipt with the actual debit. Earlier receipts still load with their local identities.
+
+| Check | Result |
+| --- | --- |
+| `npm run typecheck` | Passed. |
+| `npm test` | 43 tests passed in 10 files. Coverage includes metadata instruction order, UTF-8 limits, account verification and insufficient funds. |
+| `npm run build` | Passed. Vite warned that the JavaScript chunk exceeds 500 kB. |
+| Read-only devnet simulation | The transaction produced verified `Soly Metadata Check` (`SMC`) metadata, fixed supply, allocations and revoked authorities. The simulated debit matched the quote of 0.013952325 devnet SOL (0.003942325 account funding, 0.01 Metaplex, 0.00001 network). No transaction was broadcast. |
+| Headless Chrome at `http://127.0.0.1:5173/soly/` | Rendered the name and ticker and itemized quote. An unfunded disposable wallet was blocked before broadcast. No browser runtime errors were observed. |
+
+Latest checkpoint branch is `codex/token-metadata`. The live check requires one new mint with the funded execution wallet. Open the mint address in devnet Explorer to check the displayed identity and share the public deployment signature. Phase 7 has not started.

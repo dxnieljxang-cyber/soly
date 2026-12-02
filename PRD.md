@@ -1,6 +1,6 @@
 # Soly — MVP Product Requirements Document
 
-Version 1.1 | Classroom prototype | Backend-first implementation
+Version 1.2 | Classroom prototype | Backend-first implementation
 
 ## 1. Objective and scope
 Soly is a browser-based Solana devnet token deployment and asset management prototype. Demonstrate discovery of a synthetic Twitter trend, assisted deployment of a real SPL token, a dynamic simulated market, and real devnet asset exchanges at simulated prices. The MVP supports Level 1 (assisted deployment) only. Prioritize a reliable demonstration over production readiness.
@@ -25,12 +25,12 @@ Soly is a browser-based Solana devnet token deployment and asset management prot
 - Counts update periodically while app is open; growth derived consistently from baseline counts. Recent trends dropdown uses preloaded historical entries. All trends visible by default. Optional filters: minimum tweet count, keywords, minimum growth, time window. Filters genuinely work on synthetic data.
 - Combined activity feed for monitoring and deployment status; simple start/stop for monitoring updates. Navigation must not restart engines.
 - Each trend has Deploy action, opening a short menu with suggested names and corresponding ticker. Only name and ticker editable there. Show estimated cost and confirm action. Use creator allocation from Settings. Placeholder image.
-- Prevent accidental duplicate submissions; no autonomous deployment. Real deploy receipt includes mint address, confirmed signature(s), supply, allocation and Explorer link.
+- Prevent accidental duplicate submissions; no autonomous deployment. Show estimated account funding, Metaplex create fee and network fee before confirming. The receipt includes mint and metadata addresses, confirmed signature, supply, allocation, final deployment cost and devnet Explorer links.
 
 ## 5. Token creation
 - Standard SPL token; fixed supply 1,000,000,000; 6 decimals. Creator allocation editable in Settings (proposed default 5%); remainder goes to treasury. Validate allocation and maintain adequate inventory for trading. Mint authority revoked after minting; freeze authority disabled. No automatic initial purchase or liquidity contribution.
 - Create mint and required token accounts, mint correct integer base units to execution and treasury accounts, revoke authority, confirm and verify balances. Use atomic deployment where practical; otherwise track each confirmed step and do not blindly retry partial deployments.
-- Name/ticker and placeholder image are local application metadata; external explorers may not show them. No on-chain metadata requirement.
+- Write the name (up to 32 UTF-8 bytes) and ticker (up to 10 letters or digits) as immutable on-chain metadata using the standard Metaplex Token Metadata program on devnet. Write metadata in the mint transaction before revoking mint authority and verify it on finalization. Leave the metadata URI empty. The placeholder image and receipt stay browser-local. Earlier mints retain their names and tickers in Soly's local receipts.
 
 ## 6. Market simulation
 - Single browser engine with independent per-token states. On deployment randomly assign bullish, stagnant or declining directional profile; for demo diversity optionally shuffle profiles without replacement for first three tokens. Initial strong buy bias lasts a randomized 60–120 seconds. Then profile influences buy/sell probability, sizes and frequency. Never hardcode price trajectories.
@@ -56,7 +56,7 @@ Level 0 manual and Level 2 autonomous deployment; autosell; liquidity contributi
 
 ## 10. Acceptance criteria
 - On a fresh browser, connect a burner Phantom, generate wallets, fund treasury and transfer devnet SOL to execution; balances update.
-- Filter preloaded trends and deploy via name/ticker confirmation without Phantom transaction popup; verify mint, supply, creator/treasury distribution and authority settings on devnet.
+- Filter preloaded trends and deploy via name/ticker confirmation without Phantom transaction popup; verify mint, supply, creator/treasury distribution, authority settings and on-chain name/ticker on devnet. Open the new mint's Explorer link and check the displayed name and ticker.
 - Deploy 2–3 tokens and observe dynamically different transaction-driven charts, initial momentum, bonding progress and post-graduation activity; no hardcoded price paths.
 - Buy and sell via treasury without Phantom popups; verify atomic asset changes and real signatures; insufficient funds and double-click attempts handled safely.
 - Verify portfolio/P&L and navigation continuity; sell all to remove active position; visual metadata menu unlocks at graduation.

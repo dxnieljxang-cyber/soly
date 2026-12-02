@@ -39,9 +39,9 @@ Wallets are stored per browser origin and Phantom account. Keep using the same l
 1. Open [the same local console used in Phase 2](http://127.0.0.1:5173/soly/) and sign in with the same Phantom account so the funded execution wallet is available.
 2. Choose **Deploy** on a sample trend in Monitor. In **Assisted SPL deployment**, enter a name such as `Campus Demo` and ticker `CAMP`. With creator allocation set to **5%** in Developer settings, click **Review deployment** and check that the execution balance covers the estimate.
 3. Click **Confirm devnet deployment** once and keep the tab open. Soly signs with its execution and mint keys. Phantom approval is only needed for sign-in.
-4. Wait for **Deployment finalized**. The receipt should show a supply of **1 billion** with **6 decimals**, **50 million** tokens in the creator account, **950 million** in the treasury account, revoked mint authority and disabled freeze authority. Share the public deployment signature link for an independent check.
+4. Wait for **Deployment finalized**. The receipt should show a supply of **1 billion** with **6 decimals**, **50 million** tokens in the creator account, **950 million** in the treasury account, revoked mint authority, disabled freeze authority and verified on-chain name and ticker. Open the **Mint address** link to check the name and ticker in devnet Explorer. Share the public deployment signature link for an independent check.
 
-The execution wallet pays for the mint, both token accounts and the network fee. The treasury only receives tokens during deployment. Name, ticker, placeholder image and the confirmed receipt are browser-local.
+The execution wallet funds the mint, both token accounts and the metadata account, and pays the Metaplex create fee and network fee in devnet SOL. The treasury only receives tokens during deployment. The token name and ticker are permanent on new mints. The metadata URI is empty, so the placeholder image stays browser-local along with the receipt. Earlier mints retain their display names and tickers in Soly's saved receipts.
 
 ## Phase 4 live check
 

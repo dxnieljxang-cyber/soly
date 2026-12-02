@@ -59,6 +59,10 @@ export function DeploymentConsole({ selectedTrend, ...wallet }: WalletProps & { 
           <dl>
             <dt>Mint address</dt>
             <dd><a href={devnetExplorer('address', receipt.mint)} target="_blank" rel="noreferrer">{receipt.mint}</a></dd>
+            {receipt.metadata && <>
+              <dt>On-chain name and ticker</dt>
+              <dd><a href={devnetExplorer('address', receipt.metadata)} target="_blank" rel="noreferrer">Verified metadata account</a></dd>
+            </>}
             <dt>Creator allocation</dt>
             <dd><a href={devnetExplorer('address', receipt.creatorToken)} target="_blank" rel="noreferrer">{displayTokens(BigInt(receipt.creatorAmount))} tokens</a></dd>
             <dt>Treasury allocation</dt>
@@ -69,6 +73,10 @@ export function DeploymentConsole({ selectedTrend, ...wallet }: WalletProps & { 
             <dd>Mint authority revoked · Freeze authority disabled</dd>
             <dt>Network fee</dt>
             <dd>{formatSol(BigInt(receipt.fee))} SOL</dd>
+            {receipt.totalCost && <>
+              <dt>Total deployment cost</dt>
+              <dd>{formatSol(BigInt(receipt.totalCost))} devnet SOL</dd>
+            </>}
           </dl>
           <p><a href={devnetExplorer('tx', receipt.signature)} target="_blank" rel="noreferrer">View confirmed deployment signature</a></p>
         </article>
@@ -139,7 +147,7 @@ function AssistedDeploymentForm({
           submitted = true
           window.addEventListener('beforeunload', preventReload)
           setSignature(value)
-          setStatus('Deployment pending. Keep this tab open while Soly verifies the mint and allocations.')
+          setStatus('Deployment pending. Keep this tab open while Soly verifies the mint, allocations and metadata.')
           trendMonitor.logDeployment(`${quote.plan.name} (${quote.plan.ticker}) is pending on devnet.`)
         },
       })
@@ -148,7 +156,7 @@ function AssistedDeploymentForm({
       trendMonitor.logDeployment(`${receipt.name} (${receipt.ticker}) finalized and was verified on devnet.`)
       try {
         saveDeployment(window.localStorage, account.owner, receipt)
-        setStatus('Deployment finalized. Soly verified the mint, authorities and both token balances.')
+        setStatus('Deployment finalized. Soly verified the mint, authorities, token balances, name and ticker.')
       } catch {
         setStatus('Deployment finalized and verified. Soly could not save the receipt in this browser. Copy its Explorer link.')
       }
@@ -176,7 +184,8 @@ function AssistedDeploymentForm({
         <>
           <p><strong>{quote.plan.name} ({quote.plan.ticker})</strong></p>
           <p>Creator allocation {displayTokens(quote.plan.creatorAmount)} tokens. Treasury allocation {displayTokens(quote.plan.treasuryAmount)} tokens. Supply {displayTokens(TOKEN_SUPPLY)} tokens with {TOKEN_DECIMALS} decimals.</p>
-          <p>Estimated cost {formatSol(quote.rent + quote.fee)} SOL, including {formatSol(quote.fee)} SOL network fee.</p>
+          <p>Estimated cost {formatSol(quote.totalCost)} devnet SOL.</p>
+          <p>Account funding {formatSol(quote.accountFunding)} SOL · Metaplex fee {formatSol(quote.metadataFee)} SOL · Network fee {formatSol(quote.fee)} SOL</p>
           <button type="button" onClick={confirmDeployment} disabled={busy}>Confirm devnet deployment</button>
           {' '}<button type="button" onClick={() => setQuote(undefined)} disabled={busy}>Edit details</button>
         </>
@@ -191,7 +200,7 @@ function AssistedDeploymentForm({
           <button type="submit" disabled={busy}>Review deployment</button>
         </form>
       )}
-      <p>Name and ticker are stored locally with a placeholder image.</p>
+      <p>Name and ticker are published on devnet at deployment and are permanent. Soly uses a local placeholder image.</p>
       {status && <p role="status">{status}</p>}
       {signature && !completed &&
         <p><a href={devnetExplorer('tx', signature)} target="_blank" rel="noreferrer">View deployment transaction on devnet</a></p>}

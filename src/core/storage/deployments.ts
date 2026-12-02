@@ -10,6 +10,8 @@ function isReceipt(value: unknown): value is DeploymentReceipt {
     receipt.image === 'placeholder' &&
     [receipt.mint, receipt.creatorToken, receipt.treasuryToken].every(value => typeof value === 'string' && isAddress(value)) &&
     [receipt.creatorAmount, receipt.treasuryAmount, receipt.fee].every(value => typeof value === 'string' && /^\d+$/.test(value)) &&
+    (receipt.metadata === undefined || (typeof receipt.metadata === 'string' && isAddress(receipt.metadata))) &&
+    (receipt.totalCost === undefined || (typeof receipt.totalCost === 'string' && /^\d+$/.test(receipt.totalCost))) &&
     typeof receipt.signature === 'string' && isSignature(receipt.signature)
 }
 
