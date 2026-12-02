@@ -1,5 +1,5 @@
 import { WalletError } from '../blockchain/network'
-import { TOKEN_SUPPLY } from '../deployment/token'
+import { TOKEN_DECIMALS, TOKEN_SUPPLY } from '../deployment/token'
 
 export type TradeDirection = 'buy' | 'sell'
 
@@ -9,6 +9,7 @@ export interface Reserves {
 }
 
 export const INITIAL_RESERVES: Reserves = Object.freeze({ sol: 3_000_000_000n, tokens: TOKEN_SUPPLY })
+const TOKEN_SCALE = 10n ** BigInt(TOKEN_DECIMALS)
 const U64_MAX = (1n << 64n) - 1n
 const BPS = 10_000n
 
@@ -40,20 +41,13 @@ export function sellAmount(balance: bigint, percent: number) {
   return amount
 }
 
-export function createMarketBook() {
-  const markets = new Map<string, Reserves>()
-  const read = (key: string) => markets.get(key) ?? INITIAL_RESERVES
-  const assertCurrent = (key: string, quote: CurveQuote) => {
-    if (read(key) !== quote.before) throw new WalletError('The virtual reserves changed. Get a fresh quote.')
-  }
-  return {
-    read,
-    assertCurrent,
-    apply(key: string, quote: CurveQuote) {
-      assertCurrent(key, quote)
-      markets.set(key, quote.after)
-    },
-  }
+export function formatTokens(amount: bigint) {
+  const whole = (amount / TOKEN_SCALE).toLocaleString('en-US')
+  const fraction = (amount % TOKEN_SCALE).toString().padStart(TOKEN_DECIMALS, '0').replace(/0+$/, '')
+  return fraction ? `${whole}.${fraction}` : whole
 }
 
-export const sessionMarkets = createMarketBook()
+export function priceInSol(reserves: Reserves) {
+  // Only prices drawn on the chart use floating point. Executable amounts use quoteCurve.
+  return Number(reserves.sol) / 1_000_000_000 / (Number(reserves.tokens) / Number(TOKEN_SCALE))
+}

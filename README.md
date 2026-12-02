@@ -1,6 +1,6 @@
 # Soly
 
-Soly is a classroom prototype for assisted SPL token deployment and simulated markets on Solana devnet. The test console covers Phantom sign-in, disposable devnet wallets, SPL deployment and treasury settlement.
+Soly is a classroom prototype for assisted SPL token deployment and simulated markets on Solana devnet. The test console covers Phantom sign-in, disposable devnet wallets, SPL deployment, treasury settlement and live simulated markets.
 
 ## Run locally
 
@@ -49,6 +49,14 @@ The execution wallet pays for the mint, both token accounts and the network fee.
 2. Under **Trade on devnet**, select the Phase 3 token. Review a **0.01 SOL** buy, check the token output and fee, then click **Confirm buy** once. Wait for **Trade finalized**.
 3. Switch to **Sell**, leave **25%** selected, and review and confirm the sale. Wait for **Trade finalized**, then share both public **Transaction** links from **Confirmed trades**. Each trade should settle without a Phantom transaction prompt.
 
-The execution wallet pays the network fee. The treasury needs real devnet SOL for sales and real SPL inventory for buys. Quoted prices come from session-only virtual reserves. Refreshing the page starts a fresh virtual market and retains confirmed transactions in local history. Keep the tab open while a trade is pending.
+The execution wallet pays the network fee. The treasury needs real devnet SOL for sales and real SPL inventory for buys. The sale quote changes with the market and may require more treasury funding. Keep the tab open while a trade is pending.
+
+## Phase 5 market demo
+
+1. Sign in with the Phantom account used for deployment and find **Simulated market** under **Trade on devnet**. The chart, reserves, volume and trade feed update from the same market events.
+2. Select a different mint if you have more than one. Each mint has an independent directional profile and keeps running while you view another mint. Opening a trade review pauses that mint for up to 30 seconds or through settlement if you confirm.
+3. A market graduates at **8.5 net virtual SOL raised** above its **3 SOL** starting reserve. The progress bar stays full, and simulated trades are scheduled roughly four times as often.
+
+Market history lives in the current browser session. Reloading starts fresh markets and keeps confirmed trades in local history. The feed labels simulated events and links settled trades to devnet Explorer.
 
 See [PROGRESS.md](PROGRESS.md) for the checkpoint and remaining validation.

@@ -6,6 +6,7 @@ import { readBalances, readRecentActivity } from './core/wallet/activity'
 import { formatSol } from './core/wallet/amount'
 import { authenticatePhantom, getPhantom, requireCurrentAccount } from './core/wallet/phantom'
 import { withdraw } from './core/wallet/withdrawal'
+import { sessionMarkets } from './core/market/runtime'
 
 function errorText(error: unknown, fallback: string) {
   return error instanceof WalletError ? error.message : fallback
@@ -23,11 +24,22 @@ export function WalletConsole() {
   const epoch = useRef(0)
   const busyRef = useRef(false)
   const unbind = useRef<() => void>(undefined)
+  const activeOwner = session?.account.owner
 
   useEffect(() => () => {
     epoch.current += 1
     unbind.current?.()
   }, [])
+
+  useEffect(() => {
+    if (!activeOwner) return
+    const deactivate = sessionMarkets.activate(activeOwner)
+    const timer = window.setInterval(sessionMarkets.tick, 250)
+    return () => {
+      deactivate()
+      window.clearInterval(timer)
+    }
+  }, [activeOwner])
 
   function endSession(notice: string) {
     epoch.current += 1

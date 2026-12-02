@@ -8,7 +8,8 @@ import {
 import { assertDevnet, rpcOptions, WalletError, type DevnetRpc } from '../blockchain/network'
 import { checkTransaction, quoteFee, submitOnce, waitForRpc, walletWriteLock } from '../blockchain/transaction'
 import { TOKEN_DECIMALS, type DeploymentReceipt } from '../deployment/token'
-import { quoteCurve, sellAmount, sessionMarkets, type CurveQuote, type TradeDirection } from '../market/curve'
+import { quoteCurve, sellAmount, type CurveQuote, type TradeDirection } from '../market/curve'
+import { sessionMarkets } from '../market/runtime'
 import type { LocalAccount } from '../storage/account'
 import { fetchWalletTransaction } from '../wallet/activity'
 import { parseSol } from '../wallet/amount'
@@ -37,8 +38,6 @@ export function tradeAccounts(account: LocalAccount, token: TradeToken): TradeAc
   }
 }
 
-export const marketKey = (owner: Address, mint: Address) => `${owner}:${mint}`
-
 export function settlementInstructions(account: LocalAccount, token: TradeToken, quote: CurveQuote) {
   const execution = account.execution.signer
   const treasury = account.treasury.signer
@@ -59,7 +58,7 @@ export function settlementInstructions(account: LocalAccount, token: TradeToken,
 }
 
 export async function prepareTrade(rpc: DevnetRpc, account: LocalAccount, token: TradeToken, input: TradeInput) {
-  const key = marketKey(account.owner, token.mint)
+  const key = sessionMarkets.register(account.owner, token.mint)
   requireVerifiedMarket(key)
   await assertDevnet(rpc)
   const accounts = tradeAccounts(account, token)
@@ -140,57 +139,67 @@ interface SettleRequest {
   onPending: (signature: Signature) => void
 }
 
-export async function settleTrade({ rpc, locks, prepared, requireCurrent, onPending }: SettleRequest): Promise<{
+export async function settleTrade(request: SettleRequest) {
+  const { locks, prepared, requireCurrent } = request
+  return locks.request(walletWriteLock(prepared.accounts.execution), { ifAvailable: true }, async lock => {
+    if (!lock) throw new WalletError('A transaction is already pending for this execution wallet.')
+    requireCurrent()
+    requireVerifiedMarket(prepared.key)
+    const releaseMarket = sessionMarkets.hold(prepared.key)
+    try {
+      return await settlePreparedTrade(request)
+    } finally {
+      releaseMarket()
+    }
+  })
+}
+
+async function settlePreparedTrade({ rpc, prepared, requireCurrent, onPending }: SettleRequest): Promise<{
   receipt: TradeReceipt; balances: TradeBalances
 }> {
   const { accounts, key, quote, message, fee, minimum, sellBalance, lastValidBlockHeight } = prepared
-  return locks.request(walletWriteLock(accounts.execution), { ifAvailable: true }, async lock => {
-    if (!lock) throw new WalletError('A transaction is already pending for this execution wallet.')
-    requireCurrent()
-    requireVerifiedMarket(key)
-    sessionMarkets.assertCurrent(key, quote)
-    await assertDevnet(rpc)
-    const [balances, height, currentFee] = await Promise.all([
-      readTradeBalances(rpc, accounts),
-      rpc.getBlockHeight({ commitment: 'confirmed' }).send(rpcOptions()),
-      quoteFee(rpc, message),
-    ])
-    if (height > lastValidBlockHeight || currentFee !== fee) throw new WalletError('The trade quote expired. Review the trade again.')
-    if (sellBalance !== null && balances.executionTokens !== sellBalance) {
-      throw new WalletError('The execution token balance changed. Review the sale again.')
-    }
-    validateTradeFunds(balances, quote, fee, minimum)
+  sessionMarkets.assertCurrent(key, quote)
+  await assertDevnet(rpc)
+  const [balances, height, currentFee] = await Promise.all([
+    readTradeBalances(rpc, accounts),
+    rpc.getBlockHeight({ commitment: 'confirmed' }).send(rpcOptions()),
+    quoteFee(rpc, message),
+  ])
+  if (height > lastValidBlockHeight || currentFee !== fee) throw new WalletError('The trade quote expired. Review the trade again.')
+  if (sellBalance !== null && balances.executionTokens !== sellBalance) {
+    throw new WalletError('The execution token balance changed. Review the sale again.')
+  }
+  validateTradeFunds(balances, quote, fee, minimum)
 
-    requireCurrent()
-    const signed = await signTransactionMessageWithSigners(message)
-    requireCurrent()
-    const signature = await submitOnce(rpc, signed, onPending)
+  requireCurrent()
+  const signed = await signTransactionMessageWithSigners(message)
+  requireCurrent()
+  const signature = await submitOnce(rpc, signed, onPending)
 
-    while (true) {
-      const result = await checkTransaction(rpc, signature, lastValidBlockHeight, 'finalized').catch(() => 'pending')
-      if (result === 'failed') throw new WalletError('Devnet finalized a failed trade. Neither asset moved. A network fee may have been charged.')
-      if (result === 'expired') throw new WalletError('The trade expired without confirmation. Review a new quote to try again.')
-      if (result === 'confirmed') break
-      await waitForRpc()
-    }
-    while (true) {
-      const details = await fetchWalletTransaction(rpc, signature, 'finalized').catch(() => null)
-      if (details?.meta) {
-        const verified = verifySettlement(details, accounts, quote)
-        if (!verified) {
-          unverifiedMarkets.add(key)
-          throw new SettlementVerificationError('The trade finalized, but Soly could not verify both transfers. Check the Explorer receipt before trading again.')
-        }
-        sessionMarkets.apply(key, quote)
-        return {
-          balances: verified.balances,
-          receipt: {
-            signature, mint: accounts.mint, direction: quote.direction, slot: details.slot.toString(),
-            solAmount: quote.solAmount.toString(), tokenAmount: quote.tokenAmount.toString(), fee: verified.fee.toString(),
-          },
-        }
+  while (true) {
+    const result = await checkTransaction(rpc, signature, lastValidBlockHeight, 'finalized').catch(() => 'pending')
+    if (result === 'failed') throw new WalletError('Devnet finalized a failed trade. Neither asset moved. A network fee may have been charged.')
+    if (result === 'expired') throw new WalletError('The trade expired without confirmation. Review a new quote to try again.')
+    if (result === 'confirmed') break
+    await waitForRpc()
+  }
+  while (true) {
+    const details = await fetchWalletTransaction(rpc, signature, 'finalized').catch(() => null)
+    if (details?.meta) {
+      const verified = verifySettlement(details, accounts, quote)
+      if (!verified) {
+        unverifiedMarkets.add(key)
+        throw new SettlementVerificationError('The trade finalized, but Soly could not verify both transfers. Check the Explorer receipt before trading again.')
       }
-      await waitForRpc()
+      sessionMarkets.applySettled(key, quote, signature)
+      return {
+        balances: verified.balances,
+        receipt: {
+          signature, mint: accounts.mint, direction: quote.direction, slot: details.slot.toString(),
+          solAmount: quote.solAmount.toString(), tokenAmount: quote.tokenAmount.toString(), fee: verified.fee.toString(),
+        },
+      }
     }
-  })
+    await waitForRpc()
+  }
 }

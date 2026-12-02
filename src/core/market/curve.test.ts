@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { createMarketBook, INITIAL_RESERVES, quoteCurve, sellAmount } from './curve'
+import { INITIAL_RESERVES, quoteCurve, sellAmount } from './curve'
 
 test('buy and sell round down in base units and preserve the reserve product', () => {
   const buy = quoteCurve(INITIAL_RESERVES, 'buy', 10_000_000n)
@@ -33,14 +33,4 @@ test('sell presets use current real holdings and round down without overselling'
   expect(sellAmount(11n, 100)).toBe(11n)
   expect(() => sellAmount(1n, 25)).toThrow('not enough')
   expect(() => sellAmount(100n, 101)).toThrow('Choose')
-})
-
-test('market books keep mint state independent and reject stale quotes', () => {
-  const book = createMarketBook()
-  const first = quoteCurve(book.read('first'), 'buy', 1_000_000n)
-  const stale = quoteCurve(book.read('first'), 'buy', 2_000_000n)
-  book.apply('first', first)
-  expect(book.read('first')).toBe(first.after)
-  expect(book.read('second')).toBe(INITIAL_RESERVES)
-  expect(() => book.apply('first', stale)).toThrow('changed')
 })

@@ -81,6 +81,15 @@ The public Solana devnet RPC verified both finalized trades. Each transaction co
 - Buy at slot 528531411. The execution wallet paid 0.01 SOL and received 3,322,259.136212 tokens. It then held 53,322,259.136212 tokens, including the original 50 million creator tokens. [Buy receipt](https://explorer.solana.com/tx/3p584R9whhwdokwprDJJaEXaFm3V191JhxMze6Mzqs1tK5AgL6uQZi6Yu7hhJtURu2ec6kiHciJs6g4ctajFgMFK?cluster=devnet)
 - Sell at slot 528531518. The execution wallet sold 25% of its full holding, or 13,330,564.784053 tokens, for 0.039727396 SOL from the treasury. After both trades and fees, the execution wallet had 0.029707396 SOL more and 10,008,305.647841 fewer tokens than before the buy. [Sell receipt](https://explorer.solana.com/tx/2yh5vutnBUb31UnFBaKe5z1gafvKPsTZVXq7pzvJmUoiNvgoJizBpRdophbDDkquKfTgkX2CKoQmXNdsB3geMRiE?cluster=devnet)
 
-## Next phase
+## Phase 5 checkpoint · 2026-12-01
 
-Phase 5 is the randomized market runtime and simulated graduation. It awaits approval.
+Phase 5 passed on `codex/phase-5`. Each mint runs independently with a randomly assigned directional profile, an initial buy bias lasting 60–120 seconds, and randomized trade timing and size. One session-only engine produces reserves, price, volume, implied market cap, virtual liquidity, the chart and the feed. Simulated graduation occurs once, at 8.5 SOL of net virtual inflow above the 3 SOL starting reserve, and increases the scheduled trade frequency fourfold.
+
+| Check | Result |
+| --- | --- |
+| `npm run typecheck` | Passed. |
+| `npm test` | 31 tests passed in 8 files. Seeded RNG and fake clocks verified profile behavior, independent markets, coherent event-derived metrics, the one-time graduation threshold and faster scheduling, and quote holds. Settlement regression tests verified that only finalized trades enter the market feed. |
+| `npm run build` | Passed. |
+| Headless Chrome at `http://127.0.0.1:5173/soly/` | With a mock Phantom provider and two fixture mints, Chrome rendered the live canvas price line. It verified that both markets kept their counts when switching tokens and that reviewing a quote paused only that mint. The check submitted no transaction. |
+
+No manual action is required for this phase. Phase 6 adds preloaded trends, filters and assisted deployment and awaits approval.

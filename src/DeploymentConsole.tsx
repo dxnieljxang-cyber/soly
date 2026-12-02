@@ -7,6 +7,7 @@ import {
 } from './core/deployment/token'
 import type { LocalAccount } from './core/storage/account'
 import { readDeployments, saveDeployment } from './core/storage/deployments'
+import { sessionMarkets } from './core/market/runtime'
 import { formatSol } from './core/wallet/amount'
 
 function displayTokens(amount: bigint) {
@@ -37,6 +38,10 @@ export function DeploymentConsole({ account, requireCurrent, refreshWallet }: Pr
       setStatus('Soly could not read this account’s saved deployment receipts.')
     }
   }, [account.owner])
+
+  useEffect(() => {
+    for (const receipt of receipts) sessionMarkets.register(account.owner, receipt.mint)
+  }, [account.owner, receipts])
 
   async function review(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()

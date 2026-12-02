@@ -1,23 +1,19 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { MarketPreview } from './MarketPreview'
 import { assertDevnet, devnetExplorer, devnetRpc, WalletError } from './core/blockchain/network'
-import { TOKEN_DECIMALS, type DeploymentReceipt } from './core/deployment/token'
-import { sessionMarkets, type TradeDirection } from './core/market/curve'
+import type { DeploymentReceipt } from './core/deployment/token'
+import { formatTokens, type TradeDirection } from './core/market/curve'
+import { marketKey, sessionMarkets } from './core/market/runtime'
 import { readTradeBalances, type TradeBalances } from './core/settlement/accounts'
 import {
-  marketKey, prepareTrade, settleTrade, SettlementVerificationError, tradeAccounts,
+  prepareTrade, settleTrade, SettlementVerificationError, tradeAccounts,
   type PreparedTrade, type TradeReceipt,
 } from './core/settlement/trade'
 import type { LocalAccount } from './core/storage/account'
 import { readTrades, saveTrade } from './core/storage/trades'
 import { formatSol } from './core/wallet/amount'
 
-const baseUnits = 10n ** BigInt(TOKEN_DECIMALS)
-
-function formatTokens(amount: bigint) {
-  const whole = (amount / baseUnits).toLocaleString('en-US')
-  const fraction = (amount % baseUnits).toString().padStart(TOKEN_DECIMALS, '0').replace(/0+$/, '')
-  return fraction ? `${whole}.${fraction}` : whole
-}
+const QUOTE_REVIEW_MS = 30_000
 
 interface Props {
   tokens: DeploymentReceipt[]
@@ -37,6 +33,7 @@ export function TradeConsole({ tokens, account, requireCurrent, refreshWallet }:
       <label>Token <select value={selected.mint} disabled={busy} onChange={event => setMint(tokens.find(token => token.mint === event.target.value)?.mint ?? selected.mint)}>
         {tokens.map(token => <option value={token.mint} key={token.mint}>{token.name} ({token.ticker}) · {token.mint.slice(0, 8)}</option>)}
       </select></label>
+      <MarketPreview market={marketKey(account.owner, selected.mint)} ticker={selected.ticker} />
       <TradePanel key={selected.mint} token={selected} account={account} requireCurrent={requireCurrent} refreshWallet={refreshWallet} busy={busy} setBusy={setBusy} />
     </section>
   )
@@ -56,7 +53,6 @@ function TradePanel({ token, account, requireCurrent, refreshWallet, busy, setBu
   const [amount, setAmount] = useState('0.01')
   const [percent, setPercent] = useState(25)
   const [balances, setBalances] = useState<TradeBalances>()
-  const [reserves, setReserves] = useState(() => sessionMarkets.read(marketKey(account.owner, token.mint)))
   const [prepared, setPrepared] = useState<PreparedTrade>()
   const [status, setStatus] = useState('')
   const [balanceError, setBalanceError] = useState('')
@@ -65,6 +61,7 @@ function TradePanel({ token, account, requireCurrent, refreshWallet, busy, setBu
   const [historyError, setHistoryError] = useState('')
   const [blocked, setBlocked] = useState(false)
   const pending = useRef(false)
+  const releaseReview = useRef<() => void>(undefined)
 
   async function refreshBalances() {
     try {
@@ -88,6 +85,24 @@ function TradePanel({ token, account, requireCurrent, refreshWallet, busy, setBu
     }
   }, [account, token])
 
+  function clearReview() {
+    releaseReview.current?.()
+    releaseReview.current = undefined
+    setPrepared(undefined)
+  }
+
+  useEffect(() => () => releaseReview.current?.(), [])
+
+  useEffect(() => {
+    if (!prepared) return
+    const timeout = window.setTimeout(() => {
+      if (pending.current) return
+      clearReview()
+      setStatus('The quote review expired. Review a fresh quote.')
+    }, QUOTE_REVIEW_MS)
+    return () => window.clearTimeout(timeout)
+  }, [prepared])
+
   async function review(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (pending.current || blocked) return
@@ -96,13 +111,14 @@ function TradePanel({ token, account, requireCurrent, refreshWallet, busy, setBu
     setStatus('Checking real balances and the network fee…')
     try {
       requireCurrent()
+      releaseReview.current = sessionMarkets.hold(sessionMarkets.register(account.owner, token.mint))
       const result = await prepareTrade(devnetRpc, account, token, direction === 'buy' ? { direction, sol: amount } : { direction, percent })
       requireCurrent()
       setBalances(result.balances)
-      setReserves(result.quote.before)
       setPrepared(result)
       setStatus('')
     } catch (error) {
+      clearReview()
       if (error instanceof SettlementVerificationError) setBlocked(true)
       setStatus(error instanceof WalletError ? error.message : 'Soly could not prepare the quote. Try again.')
     } finally {
@@ -130,7 +146,6 @@ function TradePanel({ token, account, requireCurrent, refreshWallet, busy, setBu
         },
       })
       setBalances(result.balances)
-      setReserves(prepared.quote.after)
       setReceipts(previous => [result.receipt, ...previous])
       setStatus('Trade finalized. Soly verified both transfers and the network fee.')
       try {
@@ -144,7 +159,7 @@ function TradePanel({ token, account, requireCurrent, refreshWallet, busy, setBu
       setStatus(error instanceof WalletError ? error.message : fallback)
     } finally {
       window.removeEventListener('beforeunload', preventReload)
-      setPrepared(undefined)
+      clearReview()
       if (submitted) await refreshWallet()
       pending.current = false
       setBusy(false)
@@ -154,8 +169,6 @@ function TradePanel({ token, account, requireCurrent, refreshWallet, busy, setBu
   return (
     <>
       <dl>
-        <dt>Virtual reserves</dt>
-        <dd>{formatSol(reserves.sol)} SOL · {formatTokens(reserves.tokens)} {token.ticker}</dd>
         <dt>Execution balance</dt>
         <dd>{balances ? `${formatSol(balances.executionSol)} SOL · ${formatTokens(balances.executionTokens)} ${token.ticker}` : 'Unavailable'}</dd>
         <dt>Treasury balance</dt>
@@ -169,8 +182,9 @@ function TradePanel({ token, account, requireCurrent, refreshWallet, busy, setBu
             ? `Pay ${formatSol(prepared.quote.solAmount)} SOL and receive ${formatTokens(prepared.quote.tokenAmount)} ${token.ticker}.`
             : `Sell ${formatTokens(prepared.quote.tokenAmount)} ${token.ticker} and receive ${formatSol(prepared.quote.solAmount)} SOL.`}</p>
           <p>Network fee {formatSol(prepared.fee)} SOL · Estimated price impact {(Number(prepared.quote.priceImpactBps) / 100).toFixed(2)}%</p>
+          <p>Quote held for 30 seconds.</p>
           <button type="button" onClick={confirmTrade} disabled={busy || blocked}>Confirm {prepared.quote.direction}</button>
-          {' '}<button type="button" onClick={() => setPrepared(undefined)} disabled={busy}>Cancel quote</button>
+          {' '}<button type="button" onClick={clearReview} disabled={busy}>Cancel quote</button>
         </>
       ) : (
         <form onSubmit={review}>

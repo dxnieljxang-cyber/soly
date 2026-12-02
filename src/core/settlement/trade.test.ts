@@ -6,9 +6,10 @@ import {
 } from '@solana/kit'
 import { expect, test, vi } from 'vitest'
 import { DEVNET_GENESIS_HASH, type DevnetRpc } from '../blockchain/network'
-import { INITIAL_RESERVES, quoteCurve, sessionMarkets } from '../market/curve'
+import { INITIAL_RESERVES, quoteCurve } from '../market/curve'
+import { marketKey, sessionMarkets } from '../market/runtime'
 import { validateTradeFunds } from './accounts'
-import { marketKey, prepareTrade, settleTrade, settlementInstructions, tradeAccounts, type PreparedTrade } from './trade'
+import { prepareTrade, settleTrade, settlementInstructions, tradeAccounts, type PreparedTrade } from './trade'
 
 const FEE = 10_000n
 const MINIMUM = 890_880n
@@ -138,6 +139,7 @@ test('buy and sell each send one transaction signed by both wallets, and apply o
     const signed = getTransactionDecoder().decode(getBase64Encoder().encode(wire))
     expect(Object.keys(signed.signatures)).toEqual([prepared.accounts.execution, prepared.accounts.treasury])
     expect(sessionMarkets.read(key)).toBe(prepared.quote.after)
+    expect(sessionMarkets.snapshot(key)?.events.at(-1)).toMatchObject({ source: 'settled', signature: result.receipt.signature, quote: prepared.quote })
     expect(result.receipt).toMatchObject({ direction, fee: FEE.toString() })
     const signedSol = direction === 'buy' ? prepared.quote.solAmount : -prepared.quote.solAmount
     expect(result.balances.executionSol).toBe(service.balances.executionSol - signedSol - FEE)
@@ -154,6 +156,7 @@ test('failed transactions and mismatched finalized token deltas leave the virtua
   service.state.failed = true
   await expect(settleTrade(request)).rejects.toThrow('Neither asset moved')
   expect(sessionMarkets.read(prepared.key)).toBe(prepared.quote.before)
+  expect(sessionMarkets.snapshot(prepared.key)?.events).toEqual([])
   service.state.failed = false
   service.state.wrongTokenDelta = true
   await expect(settleTrade(request)).rejects.toThrow('could not verify both transfers')
