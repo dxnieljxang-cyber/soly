@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { DeploymentConsole } from './DeploymentConsole'
 import { devnetExplorer, devnetRpc, WalletError } from './core/blockchain/network'
 import { exportWallet, loadOrCreateAccount, readHistory, recordKey, saveHistory, type LocalAccount, type WalletRecord } from './core/storage/account'
 import { readBalances, readRecentActivity } from './core/wallet/activity'
@@ -264,6 +265,7 @@ function AccountWallets({ session, disconnect }: { session: Session; disconnect:
           </li>
         ))}</ul>
       )}
+      <DeploymentConsole account={account} requireCurrent={requireCurrent} refreshWallet={refresh} />
     </>
   )
 }

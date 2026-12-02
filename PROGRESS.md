@@ -46,6 +46,15 @@ Phase 2 passed on `codex/phase-2`. The console supports signed Phantom authentic
 - Solana devnet finalized the **0.1 SOL** deposit from Phantom into the execution wallet. [Deposit receipt](https://explorer.solana.com/tx/3w99Kc3ZhJ4fRRAipKwHM7uEeAkQXnVdZACMq93c7As1wQwX7BVb3njD4FYTmDqHmy4ZivsxGCrS6Pi2rT22k1xm?cluster=devnet)
 - The user confirmed that Soly showed the withdrawal as confirmed with no Phantom withdrawal prompt. The public devnet RPC verified a finalized **0.01 SOL** return transfer and a **0.000005 SOL** network fee paid by the execution wallet. [Withdrawal receipt](https://explorer.solana.com/tx/3ETs6UWA6FNAuNnnwCKvbvnctiFrAbBjEqrxDC1gMn3vYqFxyVzfbbo2PbZnUGj3Xy3SPZKBqSEcRLNa87wQtXxt?cluster=devnet)
 
-## Next phase
+## Phase 3 checkpoint · 2026-12-01
 
-Phase 3 is SPL deployment and awaits approval.
+The Phase 3 implementation on `codex/phase-3` is ready for a funded Chrome check. The test console reviews the name, ticker, allocation and cost before sending one atomic transaction. The transaction creates the standard SPL mint and both token accounts, distributes the fixed supply, and revokes mint authority. The mint is initialized without freeze authority. Soly waits for finality and checks the on-chain accounts before saving the local receipt.
+
+| Check | Result |
+| --- | --- |
+| `npm run typecheck` | Passed. |
+| `npm test` | 17 tests passed in 5 files. Deployment tests decoded the instruction plan, verified the signed message and account data, and mocked submission and finality. |
+| `npm run build` | Passed. |
+| Headless Chrome with mocked Phantom | Received a live devnet estimate of 0.0020597 SOL including a 0.00001 SOL network fee, rendered the default 5%/95% split, and blocked an unfunded deployment before broadcast. |
+
+The live gate is pending. Sign in with the funded Phase 2 Phantom account, follow the README's Phase 3 check, and share the public deployment transaction link. Automated checks did not create a live mint. Phase 4 follows the verified live deployment.

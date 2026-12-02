@@ -1,7 +1,8 @@
 import { blockhash, generateKeyPairSigner, type Signature } from '@solana/kit'
 import { expect, test, vi } from 'vitest'
 import { DEVNET_GENESIS_HASH, type DevnetRpc } from '../blockchain/network'
-import { checkWithdrawal, withdraw } from './withdrawal'
+import { checkTransaction } from '../blockchain/transaction'
+import { withdraw } from './withdrawal'
 
 async function withdrawalFixture() {
   const execution = await generateKeyPairSigner()
@@ -66,10 +67,10 @@ test('withdrawal cannot broadcast after switching accounts during preparation', 
 })
 
 test('confirmation distinguishes pending, failed, expired and confirmed outcomes', async () => {
-  const check = (height: bigint, status: unknown) => checkWithdrawal({
+  const check = (height: bigint, status: unknown) => checkTransaction({
     getBlockHeight: () => ({ send: async () => height }),
     getSignatureStatuses: () => ({ send: async () => ({ value: [status] }) }),
-  } as unknown as Parameters<typeof checkWithdrawal>[0], 'test' as Signature, 100n)
+  } as unknown as Parameters<typeof checkTransaction>[0], 'test' as Signature, 100n)
   await expect(check(100n, null)).resolves.toBe('pending')
   await expect(check(101n, { confirmationStatus: 'processed', err: null })).resolves.toBe('pending')
   await expect(check(101n, null)).resolves.toBe('expired')

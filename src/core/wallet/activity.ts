@@ -49,8 +49,8 @@ export async function readRecentActivity(rpc: DevnetRpc, account: LocalAccount, 
   return additions
 }
 
-export function fetchWalletTransaction(rpc: DevnetRpc, signature: Signature) {
+export function fetchWalletTransaction(rpc: DevnetRpc, signature: Signature, commitment: 'confirmed' | 'finalized' = 'confirmed') {
   return rpc.getTransaction(signature, {
-    encoding: 'jsonParsed', maxSupportedTransactionVersion: 0, commitment: 'confirmed',
+    encoding: 'jsonParsed', maxSupportedTransactionVersion: 0, commitment,
   }).send(rpcOptions())
 }

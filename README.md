@@ -1,6 +1,6 @@
 # Soly
 
-Soly is a classroom prototype for assisted SPL token deployment and simulated markets on Solana devnet. The test console currently covers Phantom sign-in and disposable devnet wallets.
+Soly is a classroom prototype for assisted SPL token deployment and simulated markets on Solana devnet. The test console covers Phantom sign-in, disposable devnet wallets and SPL token deployment.
 
 ## Run locally
 
@@ -18,7 +18,7 @@ In Windows PowerShell, use `npm.cmd` in place of `npm` if script execution is bl
 | Command | Purpose |
 | --- | --- |
 | `npm run typecheck` | Check TypeScript. |
-| `npm test` | Run the console, SDK, authentication, storage and withdrawal tests offline. |
+| `npm test` | Run the console, SDK, authentication, storage, withdrawal and deployment tests offline. |
 | `npm run build` | Type-check and build static files in `dist/` for the GitHub Pages project path `/soly/`. |
 | `npm run preview` | Serve the build at [the local preview URL](http://localhost:4173/soly/). Run the build first. |
 
@@ -33,5 +33,14 @@ In Windows PowerShell, use `npm.cmd` in place of `npm` if script execution is bl
 The proposed classroom demo targets are 2 devnet SOL for execution and 20 devnet SOL for treasury, subject to funding availability. The treasury can be funded separately by sending devnet SOL to the public address shown in **Developer settings**. Treasury funding is unnecessary for the withdrawal check.
 
 Wallets are stored per browser origin and Phantom account. Keep using the same local URL to access funded wallets. Soly's local wallet keys are unencrypted and intended only for disposable devnet wallets. If a pending withdrawal tab closes, check its devnet Explorer signature and refresh activity before trying again. Refresh imports recent confirmed wallet activity and keeps previously recorded changes in this browser.
+
+## Phase 3 live check
+
+1. Open [the same local console used in Phase 2](http://127.0.0.1:5173/soly/) and sign in with the same Phantom account so the funded execution wallet is available.
+2. Under **Deploy SPL token**, enter a name such as `Campus Demo` and ticker `CAMP`. Leave creator allocation at **5%** and click **Review deployment**. Check that the execution balance covers the displayed estimate.
+3. Click **Confirm devnet deployment** once and keep the tab open. Soly signs with its execution and mint keys. Phantom approval is only needed for sign-in.
+4. Wait for **Deployment finalized**. The receipt should show a supply of **1 billion** with **6 decimals**, **50 million** tokens in the creator account, **950 million** in the treasury account, revoked mint authority and disabled freeze authority. Share the public deployment signature link for an independent check.
+
+The execution wallet pays for the mint, both token accounts and the network fee. The treasury only receives tokens during deployment. Name, ticker, placeholder image and the confirmed receipt are browser-local.
 
 See [PROGRESS.md](PROGRESS.md) for the checkpoint and remaining validation.

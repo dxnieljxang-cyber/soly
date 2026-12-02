@@ -1,12 +1,12 @@
 import { getTransferSolInstruction, SYSTEM_PROGRAM_ADDRESS } from '@solana-program/system'
 import {
-  address, appendTransactionMessageInstructions, compileTransaction, createTransactionMessage,
-  getBase64Decoder, getBase64EncodedWireTransaction, getSignatureFromTransaction, isAddress,
+  address, appendTransactionMessageInstructions, createTransactionMessage, isAddress,
   isOffCurveAddress, lamports, setTransactionMessageFeePayerSigner,
   setTransactionMessageLifetimeUsingBlockhash, signTransactionMessageWithSigners,
-  type Address, type Signature, type TransactionMessageBytesBase64,
+  type Address, type Signature,
 } from '@solana/kit'
 import { assertDevnet, rpcOptions, WalletError, type DevnetRpc } from '../blockchain/network'
+import { checkTransaction, quoteFee, submitOnce, waitForRpc, walletWriteLock } from '../blockchain/transaction'
 import type { LocalAccount } from '../storage/account'
 import { confirmedWalletRecord, fetchWalletTransaction } from './activity'
 import { formatSol, parseSol } from './amount'
@@ -30,24 +30,6 @@ export function validateWithdrawalFunds(balance: bigint, amount: bigint, fee: bi
   }
 }
 
-type CheckResult = 'pending' | 'expired' | 'failed' | 'confirmed'
-
-export async function checkWithdrawal(
-  rpc: Pick<DevnetRpc, 'getBlockHeight' | 'getSignatureStatuses'>, signature: Signature, lastValidBlockHeight: bigint,
-): Promise<CheckResult> {
-  const readStatus = async () => {
-    const { value } = await rpc.getSignatureStatuses([signature], { searchTransactionHistory: true }).send(rpcOptions())
-    return value[0]
-  }
-  const height = await rpc.getBlockHeight({ commitment: 'finalized' }).send(rpcOptions())
-  const status = await readStatus()
-  if (status?.confirmationStatus === 'confirmed' || status?.confirmationStatus === 'finalized') {
-    return status.err === null ? 'confirmed' : 'failed'
-  }
-  // Only a finalized height past expiry and a historical lookup without the signature release the submission lock.
-  return !status && height > lastValidBlockHeight ? 'expired' : 'pending'
-}
-
 interface WithdrawalRequest {
   rpc: DevnetRpc
   locks: LockManager
@@ -64,8 +46,8 @@ export async function withdraw(request: WithdrawalRequest) {
   const destination = parseDestination(request.destination, payer.address)
   const amount = parseSol(request.amount)
 
-  return locks.request(`soly:devnet:withdraw:${payer.address}`, { ifAvailable: true }, async lock => {
-    if (!lock) throw new WalletError('A withdrawal is already pending for this execution wallet.')
+  return locks.request(walletWriteLock(payer.address), { ifAvailable: true }, async lock => {
+    if (!lock) throw new WalletError('A transaction is already pending for this execution wallet.')
     requireCurrent()
     await assertDevnet(rpc)
     const [source, recipient, minimum, latest] = await Promise.all([
@@ -82,23 +64,17 @@ export async function withdraw(request: WithdrawalRequest) {
     const message = appendTransactionMessageInstructions([transfer], setTransactionMessageLifetimeUsingBlockhash(
       latest.value, setTransactionMessageFeePayerSigner(payer, createTransactionMessage({ version: 'legacy' })),
     ))
-    const messageBase64 = getBase64Decoder().decode(compileTransaction(message).messageBytes) as TransactionMessageBytesBase64
-    const { value: fee } = await rpc.getFeeForMessage(messageBase64, { commitment: 'confirmed' }).send(rpcOptions())
+    const fee = await quoteFee(rpc, message)
     if (fee === null) throw new WalletError('The network fee could not be verified. No withdrawal was submitted.')
     validateWithdrawalFunds(source.value, amount, fee, minimum, recipient.value?.lamports ?? 0n)
 
     requireCurrent()
     const transaction = await signTransactionMessageWithSigners(message)
-    const signature = getSignatureFromTransaction(transaction)
     requireCurrent()
-    request.onPending(signature)
-    // The signature is known before sending. Even an RPC timeout can mean the transaction was submitted.
-    await rpc.sendTransaction(getBase64EncodedWireTransaction(transaction), {
-      encoding: 'base64', maxRetries: 0n, preflightCommitment: 'confirmed', skipPreflight: false,
-    }).send(rpcOptions()).catch(() => undefined)
+    const signature = await submitOnce(rpc, transaction, request.onPending)
 
     while (true) {
-      const result = await checkWithdrawal(rpc, signature, latest.value.lastValidBlockHeight).catch(() => 'pending')
+      const result = await checkTransaction(rpc, signature, latest.value.lastValidBlockHeight).catch(() => 'pending')
       if (result === 'failed') throw new WalletError('Devnet confirmed the withdrawal failed. A network fee may have been charged.')
       if (result === 'expired') throw new WalletError('The withdrawal expired without confirmation. Refresh balances before trying again.')
       if (result === 'confirmed') {
@@ -106,7 +82,7 @@ export async function withdraw(request: WithdrawalRequest) {
         const record = confirmedWalletRecord(details, payer.address, signature)
         if (record) return record
       }
-      await new Promise(resolve => setTimeout(resolve, 4_000))
+      await waitForRpc()
     }
   })
 }
