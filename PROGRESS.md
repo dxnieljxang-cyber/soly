@@ -28,6 +28,18 @@ The user manually verified that the Soly Test Console renders in Chrome through 
 - Opening `index.html` directly reproduced the blank screen. Chrome blocked the module load from the file URL. The page now shows startup instructions until React mounts, and the README points to the URL printed by Vite.
 - `npm run typecheck`, `npm test` (2 passed), and `npm run build` passed after the change. The built HTML still references the bundle under `/soly/assets/`.
 
-## Next phase
+## Phase 2 checkpoint · 2026-12-01
 
-No known Phase 1 blockers or manual actions. Phase 2 awaits approval. Its gate requires a browser check of Phantom authentication and devnet funding. GitHub Pages publishing and hosted verification are scheduled for Phase 9, with publishing subject to approval.
+Implementation on `codex/phase-2` is ready for the manual exit gate. The console supports signed Phantom authentication, per-account execution and treasury wallets, devnet balances and deposit instructions, execution key export, withdrawal with fee checks and signature reconciliation, and confirmed wallet history. The app verifies the official RPC's full devnet genesis hash before reading balances or preparing a withdrawal.
+
+| Check | Result |
+| --- | --- |
+| `npm run typecheck` | Passed. |
+| `npm test` | 12 tests passed in 4 files. Withdrawal sends and confirmation outcomes were mocked. |
+| `npm run build` | Passed with asset paths under `/soly/`. |
+| Local Vite in headless Chrome | A mock Phantom provider signed a real local challenge with a disposable key. Chrome generated separate wallets, read both zero balances from live devnet, and reused the same wallets on reconnect. |
+| Live RPC identity | The official devnet endpoint returned the pinned genesis hash. |
+
+## Remaining manual check
+
+Phase 2 remains open until a user verifies Phantom approval and devnet funding in Chrome. Follow the live check in the README, including the withdrawal and its Explorer receipt. No live transfer was submitted during automated checks. Keep the checkpoint on the Phase 2 branch until the manual gate is recorded. Phase 3 follows the Phase 2 gate.

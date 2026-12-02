@@ -1,6 +1,6 @@
 # Soly
 
-Soly is a classroom prototype for assisted SPL token deployment and simulated markets on Solana devnet. Phase 1 provides a minimal test console and the project setup.
+Soly is a classroom prototype for assisted SPL token deployment and simulated markets on Solana devnet. The test console currently covers Phantom sign-in and disposable devnet wallets.
 
 ## Run locally
 
@@ -18,12 +18,20 @@ In Windows PowerShell, use `npm.cmd` in place of `npm` if script execution is bl
 | Command | Purpose |
 | --- | --- |
 | `npm run typecheck` | Check TypeScript. |
-| `npm test` | Run the console and Solana SDK smoke tests offline. |
+| `npm test` | Run the console, SDK, authentication, storage and withdrawal tests offline. |
 | `npm run build` | Type-check and build static files in `dist/` for the GitHub Pages project path `/soly/`. |
 | `npm run preview` | Serve the build at [the local preview URL](http://localhost:4173/soly/). Run the build first. |
 
-## Demo funding
+## Phase 2 live check
 
-Phase 1 requires no Phantom connection or funding and makes no RPC calls. Once Phase 2 provides wallet addresses, the proposed demo targets are 2 devnet SOL for the execution wallet and 20 devnet SOL for the treasury, subject to faucet availability. Use disposable devnet wallets for the demo.
+1. In Chrome, open Phantom. Under **Settings → Developer Settings**, enable **Testnet Mode** and choose **Solana Devnet**. Use a disposable Phantom account. [Phantom's testnet instructions](https://help.phantom.com/articles/5997313271699)
+2. Open the local Vite URL and click **Connect Phantom**. Approve the connection and sign the Soly sign-in message. Confirm the execution address appears and expand **Developer settings** to see the separate treasury address.
+3. Copy the execution address and send it a small amount from Phantom using **Solana Devnet**. For the live check, **0.02 devnet SOL** is enough for the deposit and withdrawal. Use **Refresh balances and history** to verify the confirmed deposit. If devnet SOL is unavailable, report the sign-in result and the funding blocker.
+4. In Soly, enter your disposable Phantom public address as the withdrawal destination and **0.01 SOL** as the amount. Verify there is no Phantom withdrawal prompt. Keep the tab open while it is pending, then confirm that the balance and the devnet Explorer transaction reflect the transfer and network fee.
+5. Disconnect and sign in again with the same Phantom account. Verify the public addresses and confirmed history are still present. If testing with a second Phantom account, sign in again and verify that its addresses and history are separate.
+
+The proposed classroom demo targets are 2 devnet SOL for execution and 20 devnet SOL for treasury, subject to funding availability. The treasury can be funded separately by sending devnet SOL to the public address shown in **Developer settings**. Treasury funding is unnecessary for the withdrawal check.
+
+Wallets are stored per browser origin and Phantom account. Keep using the same local URL to access funded wallets. Soly's local wallet keys are unencrypted and intended only for disposable devnet wallets. If a pending withdrawal tab closes, check its devnet Explorer signature and refresh activity before trying again. Refresh imports recent confirmed wallet activity and keeps previously recorded changes in this browser.
 
 See [PROGRESS.md](PROGRESS.md) for the checkpoint and remaining validation.

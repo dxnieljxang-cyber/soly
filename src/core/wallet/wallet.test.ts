@@ -1,0 +1,112 @@
+import { createKeyPairSignerFromBytes, generateKeyPairSigner, getBase58Decoder, signBytes, type Address } from '@solana/kit'
+import { expect, test, vi } from 'vitest'
+import { assertDevnet, DEVNET_GENESIS_HASH } from '../blockchain/network'
+import { exportWallet, loadOrCreateAccount, readHistory, saveHistory } from '../storage/account'
+import { formatSol, parseSol } from './amount'
+import { authenticatePhantom, type PhantomProvider } from './phantom'
+import { parseDestination, validateWithdrawalFunds } from './withdrawal'
+
+function storageFixture(): Storage {
+  const entries = new Map<string, string>()
+  return {
+    get length() { return entries.size },
+    clear: () => entries.clear(),
+    getItem: key => entries.get(key) ?? null,
+    key: index => [...entries.keys()][index] ?? null,
+    removeItem: key => { entries.delete(key) },
+    setItem: (key, value) => { entries.set(key, value) },
+  }
+}
+
+const locks = {
+  request: (_name: string, callback: LockGrantedCallback<unknown>) => callback({} as Lock),
+} as LockManager
+
+function phantomFixture(owner: Address, signMessage: PhantomProvider['signMessage']): PhantomProvider {
+  return {
+    isPhantom: true, publicKey: owner,
+    connect: async () => ({ publicKey: owner }),
+    disconnect: async () => {},
+    signMessage, on: () => {}, off: () => {},
+  }
+}
+
+test('accepts the verified devnet genesis hash and rejects a different cluster', async () => {
+  const rpc = (hash: string) => ({ getGenesisHash: () => ({ send: async () => hash }) })
+  await expect(assertDevnet(rpc(DEVNET_GENESIS_HASH) as Parameters<typeof assertDevnet>[0])).resolves.toBeUndefined()
+  await expect(assertDevnet(rpc('different cluster') as Parameters<typeof assertDevnet>[0])).rejects.toThrow('RPC network')
+})
+
+test('Phantom sign-in verifies the signed challenge and rejects replay', async () => {
+  const signer = await generateKeyPairSigner()
+  const signMessage = vi.fn(async (message: Uint8Array) => ({
+    publicKey: signer.address,
+    signature: Uint8Array.from(await signBytes(signer.keyPair.privateKey, message)),
+  }))
+  const provider = phantomFixture(signer.address, signMessage)
+  const origin = 'http://127.0.0.1:5173'
+  await expect(authenticatePhantom(provider, origin)).resolves.toBe(signer.address)
+  const signed = await signMessage.mock.results[0].value
+  signMessage.mockResolvedValueOnce(signed)
+  await expect(authenticatePhantom(provider, origin)).rejects.toThrow('could not be verified')
+  expect(new TextDecoder().decode(signMessage.mock.calls[0][0])).toContain(origin)
+})
+
+test('Phantom sign-in rejects an account change during approval', async () => {
+  const first = await generateKeyPairSigner()
+  const second = await generateKeyPairSigner()
+  const provider = phantomFixture(first.address, async message => {
+    provider.publicKey = second.address
+    return { publicKey: first.address, signature: Uint8Array.from(await signBytes(first.keyPair.privateKey, message)) }
+  })
+  await expect(authenticatePhantom(provider, 'http://127.0.0.1:5173')).rejects.toThrow('account changed')
+})
+
+test('wallets and confirmed history persist separately for each Phantom account', async () => {
+  const storage = storageFixture()
+  const first = await generateKeyPairSigner()
+  const second = await generateKeyPairSigner()
+  const a = await loadOrCreateAccount(storage, locks, first.address)
+  const b = await loadOrCreateAccount(storage, locks, second.address)
+  const reopened = await loadOrCreateAccount(storage, locks, first.address)
+
+  expect(new Set([a.execution, a.treasury, b.execution, b.treasury].map(wallet => wallet.signer.address)).size).toBe(4)
+  expect(reopened.execution.signer.address).toBe(a.execution.signer.address)
+  expect(reopened.treasury.signer.address).toBe(a.treasury.signer.address)
+  const exported = await createKeyPairSignerFromBytes(Uint8Array.from(JSON.parse(exportWallet(a.execution))))
+  expect(exported.address).toBe(a.execution.signer.address)
+
+  const signature = getBase58Decoder().decode(await signBytes(first.keyPair.privateKey, new Uint8Array([1])))
+  const record = { signature, wallet: a.execution.signer.address, slot: '8', blockTime: null, change: '1000', fee: '0' }
+  await saveHistory(storage, locks, a, [record, record])
+  expect(readHistory(storage, reopened)).toEqual([record])
+  expect(readHistory(storage, b)).toEqual([])
+})
+
+test('invalid stored keys fail closed before creating replacement funding addresses', async () => {
+  const storage = storageFixture()
+  const owner = (await generateKeyPairSigner()).address
+  storage.setItem(`soly:devnet:v1:${owner}:wallets`, '{}')
+  await expect(loadOrCreateAccount(storage, locks, owner)).rejects.toThrow('local wallet storage')
+  expect(storage.getItem(`soly:devnet:v1:${owner}:wallets`)).toBe('{}')
+})
+
+test('SOL amounts are converted exactly and validate fees and rent thresholds', () => {
+  expect(parseSol('1.000000001')).toBe(1_000_000_001n)
+  expect(formatSol(-1n)).toBe('-0.000000001')
+  for (const invalid of ['0', '-1', '1e-3', '0.0000000001', '18446744073.709551616']) {
+    expect(() => parseSol(invalid)).toThrow()
+  }
+  expect(() => validateWithdrawalFunds(0n, 1000n, 10n, 100n, 0n)).toThrow('Insufficient')
+  expect(() => validateWithdrawalFunds(1000n, 50n, 10n, 100n, 0n)).toThrow('destination')
+  expect(() => validateWithdrawalFunds(1000n, 980n, 10n, 100n, 0n)).toThrow('Leave at least')
+  expect(() => validateWithdrawalFunds(1000n, 990n, 10n, 100n, 0n)).not.toThrow()
+})
+
+test('withdrawal validates the destination address', async () => {
+  const source = (await generateKeyPairSigner()).address
+  const target = (await generateKeyPairSigner()).address
+  expect(parseDestination(target, source)).toBe(target)
+  expect(() => parseDestination(source, source)).toThrow('different Solana wallet')
+  expect(() => parseDestination('invalid', source)).toThrow('different Solana wallet')
+})
