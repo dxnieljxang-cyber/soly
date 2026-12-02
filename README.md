@@ -6,7 +6,10 @@ Soly is a classroom prototype for assisted SPL token deployment and simulated ma
 
 1. Install Node.js 24 LTS, which includes npm.
 2. In a terminal opened in the Soly folder, run `npm ci`.
-3. Run `npm run dev` and open [the development console](http://localhost:5173/soly/). Press Ctrl+C in the terminal to stop it.
+3. Run `npm run dev` and keep the terminal open. Open the **Local** URL Vite prints in Chrome, usually [http://localhost:5173/soly/](http://localhost:5173/soly/).
+4. Press Ctrl+C in the terminal to stop Vite when you're done.
+
+If you see a loading message after opening `index.html` directly, use the **Local** URL from step 3 so Vite can serve the React entry script.
 
 In Windows PowerShell, use `npm.cmd` in place of `npm` if script execution is blocked. If npm is missing from PATH and Node.js is installed in the default location, open a new terminal or run `$env:Path = 'C:\Program Files\nodejs;' + $env:Path` in the current session.
 

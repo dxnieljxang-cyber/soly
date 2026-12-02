@@ -20,6 +20,14 @@ Windows with Node.js 24.22.3, npm 11.21.3, and Git 2.56.0.windows.4.
 | `npm run dev -- --host localhost --port 5173 --strictPort` | Started at `http://localhost:5173/soly/`. |
 | `npm run preview -- --host localhost --port 4173 --strictPort` | Preview HTML and its JavaScript bundle returned HTTP 200. Headless Chrome rendered the console and devnet label. |
 
+## Local browser follow-up · 2026-12-01
+
+The user manually verified that the Soly Test Console renders in Chrome through the local Vite development server.
+
+- `npm run dev -- --host 127.0.0.1 --port 5173 --strictPort` served the console at `http://127.0.0.1:5173/soly/`. The React entry script returned HTTP 200 as JavaScript. Headless Chrome rendered the console and logged no app errors.
+- Opening `index.html` directly reproduced the blank screen. Chrome blocked the module load from the file URL. The page now shows startup instructions until React mounts, and the README points to the URL printed by Vite.
+- `npm run typecheck`, `npm test` (2 passed), and `npm run build` passed after the change. The built HTML still references the bundle under `/soly/assets/`.
+
 ## Next phase
 
 No known Phase 1 blockers or manual actions. Phase 2 awaits approval. Its gate requires a browser check of Phantom authentication and devnet funding. GitHub Pages publishing and hosted verification are scheduled for Phase 9, with publishing subject to approval.
