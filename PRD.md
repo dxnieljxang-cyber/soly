@@ -1,0 +1,67 @@
+# Soly — MVP Product Requirements Document
+
+Version 1.1 | Classroom prototype | Backend-first implementation
+
+## 1. Objective and scope
+Soly is a browser-based Solana devnet token deployment and asset management prototype. Demonstrate discovery of a synthetic Twitter trend, assisted deployment of a real SPL token, a dynamic simulated market, and real devnet asset exchanges at simulated prices. The MVP supports Level 1 (assisted deployment) only. Prioritize a reliable demonstration over production readiness.
+
+## 2. Architecture and constraints
+- React, TypeScript, Vite; GitHub repository and GitHub Pages static hosting. No dedicated backend, database, custom smart contract, paid API, or mainnet integration.
+- Separate independently testable core modules (wallet, blockchain, deployment, settlement, trends, market, holdings, storage) from UI. Build a minimal browser test console first; defer visual styling.
+- Use compatible Solana SDKs and standard SPL Token instructions; verify actual dependency compatibility during setup. All RPC calls and explorer links must use devnet. Fail closed if network configuration is wrong.
+- Browser-local accounts keyed by connected Phantom public address. Wallet keys persist in unencrypted LocalStorage, solely for disposable devnet keypairs. Never commit keys, expose keys in logs, or request the user's Phantom private key. This is explicitly not suitable for real funds. No import feature.
+- Real transaction records, wallet credentials, settings and basic local token identity records may persist. Synthetic trade histories, charts and market state are session-only. No cross-device sync. Do not silently fabricate confirmed blockchain activity.
+
+## 3. Authentication and wallets
+- Connect Phantom and request an initial signed message; verify ownership locally using the connected public key and a fresh challenge. No username/password or server authentication. Switching accounts must isolate local data and stop old account activity.
+- Generate or retrieve a separate execution keypair for each local account and one treasury keypair shared by that account's demo tokens. Treasury is omitted from ordinary dashboard but accessible through developer settings for funding. Both are real devnet wallets.
+- Show execution public address, copy address, live SOL balance, deposit instructions, withdraw to a valid Solana address, export private key with warning, disconnect, and real transaction history with Explorer links.
+- User funds execution wallet from Phantom during demo; treasury is prefunded by presenter. External Phantom connection, sign-in and deposits can require Phantom approval. Deployments, buys, sells and withdrawals sign programmatically with Soly keypairs, without Phantom popups.
+- Validate balances, fees and destination addresses; disable repeated submission while pending. Display pending/confirmed/failed state; reconcile ambiguous confirmations before retrying.
+- Proposed funding targets: 2 devnet SOL execution, 20 devnet SOL treasury, adjustable based on faucet availability and trade testing. Virtual reserves do not require matching real funding.
+
+## 4. Monitor and assisted deployment
+- Preload manually prepared Twitter trends on page load; no scheduled discovery events or scraping. Include title, timestamp, total tweet count, keyword-specific counts, hashtags, growth statistics and predefined name/ticker suggestions. No simulated individual tweets.
+- Counts update periodically while app is open; growth derived consistently from baseline counts. Recent trends dropdown uses preloaded historical entries. All trends visible by default. Optional filters: minimum tweet count, keywords, minimum growth, time window. Filters genuinely work on synthetic data.
+- Combined activity feed for monitoring and deployment status; simple start/stop for monitoring updates. Navigation must not restart engines.
+- Each trend has Deploy action, opening a short menu with suggested names and corresponding ticker. Only name and ticker editable there. Show estimated cost and confirm action. Use creator allocation from Settings. Placeholder image.
+- Prevent accidental duplicate submissions; no autonomous deployment. Real deploy receipt includes mint address, confirmed signature(s), supply, allocation and Explorer link.
+
+## 5. Token creation
+- Standard SPL token; fixed supply 1,000,000,000; 6 decimals. Creator allocation editable in Settings (proposed default 5%); remainder goes to treasury. Validate allocation and maintain adequate inventory for trading. Mint authority revoked after minting; freeze authority disabled. No automatic initial purchase or liquidity contribution.
+- Create mint and required token accounts, mint correct integer base units to execution and treasury accounts, revoke authority, confirm and verify balances. Use atomic deployment where practical; otherwise track each confirmed step and do not blindly retry partial deployments.
+- Name/ticker and placeholder image are local application metadata; external explorers may not show them. No on-chain metadata requirement.
+
+## 6. Market simulation
+- Single browser engine with independent per-token states. On deployment randomly assign bullish, stagnant or declining directional profile; for demo diversity optionally shuffle profiles without replacement for first three tokens. Initial strong buy bias lasts a randomized 60–120 seconds. Then profile influences buy/sell probability, sizes and frequency. Never hardcode price trajectories.
+- Generate synthetic trades with randomized timing and amounts. Compute prices, virtual reserves, volume, market cap, transaction feed and line chart from the same accepted trade events. No separate fabricated chart or real signatures for synthetic trades. Use constant-product-style virtual reserves; initial virtual SOL reserve 3 SOL and virtual token reserve 1 billion tokens. Graduation at 8.5 net virtual SOL raised above baseline. Price = virtual SOL reserve / virtual token reserve; implied fully diluted market cap = price × total supply. Prevent invalid or nonpositive reserves and bound sells by available virtual market capacity. Track graduation once; progress remains 100% thereafter.
+- Graduation changes no real assets or contracts; increase synthetic transaction frequency noticeably (proposed 3–5x), without guaranteeing price increases. No AMM migration. Display progress bar and graduation notification.
+- Actual user trades also feed the same market engine only after confirmed settlement. Use reserve-consistent executable quotes with price impact, integer rounding, and limits; serialize state updates while a trade is pending to avoid inconsistent quotes. Track virtual liquidity separately from treasury balances and actual token inventory. Reject trades exceeding either relevant reserve constraints or real available funds/inventory.
+- Market simulations continue across dashboard navigation while site is open; browser background throttling is acceptable. Stop/archive positions with zero or negligible holdings (simulated value <= $0.01 using a fixed, labelled reference SOL/USD rate). Do not start with a zero allocation for the main demo; if zero allocation is allowed, permit initial access to the market to buy. No persisted synthetic market histories.
+
+## 7. Real treasury settlement and holdings
+- Buy: execution sends devnet SOL to treasury; treasury sends quoted SPL tokens to execution. Sell: reverse transfers. Bundle both legs in one atomic Solana transaction signed by both local keypairs. Execution pays network fees. No custom program or real AMM. No trading fee beyond network costs.
+- Buy with custom SOL amount and quick presets; sell 25%, 50%, 75%, or 100% of real holdings. Show estimated output and fee. Reject insufficient SOL, tokens or treasury funds; confirm and refresh actual balances before updating positions. Actual user trades have real Explorer signatures. Synthetic third-party trades do not move real assets.
+- Holdings shows active positions, token identity and address, price, implied market cap, virtual liquidity, volume, live line chart, bonding progress, trade feed and trading controls. Distinguish real user trades from synthetic events.
+- Portfolio: real available SOL balance, estimated token value, combined reference portfolio valuation, realized/unrealized P&L, active position count and graduated count. Use average cost accounting. Creator allocation has no actual purchase cost; use launch valuation as labelled reference basis for simulated performance. Clearly distinguish reference P&L from actual net SOL cash flows and avoid division by zero. Session-only performance is acceptable.
+- Post-graduation edit dropdown is visual-only: image, description, X/Twitter, Telegram, website and save control. No image processing, persistent edits or metadata update transactions.
+
+## 8. Dashboard and settings
+- Persistent left sidebar inspired by Discord/Notion: Monitor (landing), Holdings, Settings. No separate Deploy page. Global header wallet balance/menu and devnet indicator. Holdings may use a selected-token detail pane. Visual style deferred.
+- Settings: basic functional inputs/toggles/save for filters, creator allocation and monitoring control; developer treasury public address/balance and funding instructions; reset demo. No advanced spending controls or agency selector required.
+- Reset: stop active simulations, resolve pending operations, clear active holdings display and synthetic data, restore preloaded trend dataset, begin new session. Preserve wallet keys, real balances, settings and real transaction records. Do not reverse transfers, burn tokens or pretend old assets disappeared on-chain. Warn that old assets remain and funds may need topping up.
+
+## 9. Out of scope / roadmap
+Level 0 manual and Level 2 autonomous deployment; autosell; liquidity contributions/LP positions; initial buys; advanced spending controls; private key import; historical positions dashboard; real Twitter APIs/scraping; AI generation; automated social creation; real bonding curve/AMM/migration; production wallet security; server-side automation; mainnet.
+
+## 10. Acceptance criteria
+- On a fresh browser, connect a burner Phantom, generate wallets, fund treasury and transfer devnet SOL to execution; balances update.
+- Filter preloaded trends and deploy via name/ticker confirmation without Phantom transaction popup; verify mint, supply, creator/treasury distribution and authority settings on devnet.
+- Deploy 2–3 tokens and observe dynamically different transaction-driven charts, initial momentum, bonding progress and post-graduation activity; no hardcoded price paths.
+- Buy and sell via treasury without Phantom popups; verify atomic asset changes and real signatures; insufficient funds and double-click attempts handled safely.
+- Verify portfolio/P&L and navigation continuity; sell all to remove active position; visual metadata menu unlocks at graduation.
+- Reset clears demo state without changing on-chain balances; real history remains. Test hosted GitHub Pages separately: local development wallets will not carry across origins and need fresh funding.
+- Clearly label simulated market/social data and explain treasury settlement in demo. No suggestion of real AMM or actual USD value for devnet SOL.
+
+## 11. Open implementation details
+Funding targets, exact reference USD rate, trade frequency/size distributions, filter semantics, and SDK versions are implementation defaults to tune during tests. Keep scope fixed; use a temporary test console before final dashboard. Development checkpoints and Git workflow will be specified separately in AGENTS.md.
