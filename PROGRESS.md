@@ -48,7 +48,7 @@ Phase 2 passed on `codex/phase-2`. The console supports signed Phantom authentic
 
 ## Phase 3 checkpoint · 2026-12-01
 
-The Phase 3 implementation on `codex/phase-3` is ready for a funded Chrome check. The test console reviews the name, ticker, allocation and cost before sending one atomic transaction. The transaction creates the standard SPL mint and both token accounts, distributes the fixed supply, and revokes mint authority. The mint is initialized without freeze authority. Soly waits for finality and checks the on-chain accounts before saving the local receipt.
+Phase 3 passed on `codex/phase-3`. The test console reviews the name, ticker, allocation and cost before sending one atomic transaction. The transaction creates the standard SPL mint and both token accounts, distributes the fixed supply, and revokes mint authority. Soly checks the finalized on-chain accounts before saving the local receipt.
 
 | Check | Result |
 | --- | --- |
@@ -57,4 +57,11 @@ The Phase 3 implementation on `codex/phase-3` is ready for a funded Chrome check
 | `npm run build` | Passed. |
 | Headless Chrome with mocked Phantom | Received a live devnet estimate of 0.0020597 SOL including a 0.00001 SOL network fee, rendered the default 5%/95% split, and blocked an unfunded deployment before broadcast. |
 
-The live gate is pending. Sign in with the funded Phase 2 Phantom account, follow the README's Phase 3 check, and share the public deployment transaction link. Automated checks did not create a live mint. Phase 4 follows the verified live deployment.
+## Live SPL deployment verification
+
+- The public Solana devnet RPC verified the user's successful, finalized deployment at slot 528525304. One transaction created the mint and both token accounts, minted both allocations, and revoked mint authority. The execution wallet and the new mint were the two signers. The network fee was 0.00001 SOL. [Deployment receipt](https://explorer.solana.com/tx/581EqzAMuuzxkRaExpaocaovACumQMSvyXTLYxXmBzLyNwKzDcPuqocFhr4Tx7kifD7YF4tVhSYgRN4KvM4Jbm1H?cluster=devnet)
+- The finalized SPL mint has **1 billion tokens** with **6 decimals**. Mint and freeze authorities are both unset. The creator account has **50 million** tokens and the treasury account has **950 million**. [Mint](https://explorer.solana.com/address/9etpxgcfAsypceexu6jhKZR3pQUUzmuDWU9HGswpQJYw?cluster=devnet)
+
+## Next phase
+
+Phase 4 is market math and atomic treasury settlement. It awaits approval.
