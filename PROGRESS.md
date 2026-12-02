@@ -62,6 +62,16 @@ Phase 3 passed on `codex/phase-3`. The test console reviews the name, ticker, al
 - The public Solana devnet RPC verified the user's successful, finalized deployment at slot 528525304. One transaction created the mint and both token accounts, minted both allocations, and revoked mint authority. The execution wallet and the new mint were the two signers. The network fee was 0.00001 SOL. [Deployment receipt](https://explorer.solana.com/tx/581EqzAMuuzxkRaExpaocaovACumQMSvyXTLYxXmBzLyNwKzDcPuqocFhr4Tx7kifD7YF4tVhSYgRN4KvM4Jbm1H?cluster=devnet)
 - The finalized SPL mint has **1 billion tokens** with **6 decimals**. Mint and freeze authorities are both unset. The creator account has **50 million** tokens and the treasury account has **950 million**. [Mint](https://explorer.solana.com/address/9etpxgcfAsypceexu6jhKZR3pQUUzmuDWU9HGswpQJYw?cluster=devnet)
 
-## Next phase
+## Phase 4 checkpoint · 2026-12-01
 
-Phase 4 is market math and atomic treasury settlement. It awaits approval.
+The Phase 4 implementation on `codex/phase-4` is ready for a funded Chrome check. The test console quotes buys and sells from virtual reserves using integer base units. Both real transfers use one transaction signed by execution and treasury. Soly verifies both finalized balance changes and the fee before advancing the virtual reserves and saving a receipt.
+
+| Check | Result |
+| --- | --- |
+| `npm run typecheck` | Passed. |
+| `npm test` | 26 tests passed in 7 files, covering reserve math, rounding, fee and inventory limits, stale quotes, duplicate submissions, and confirmed or failed results. |
+| `npm run build` | Passed. |
+| Headless Chrome | Reviewed a 0.01 SOL buy and a 25% sale with mock account balances and live devnet fee quotes. No trade was submitted. |
+| Read-only devnet simulation | The verified Phase 3 mint simulated a 0.01 SOL buy successfully. Both simulated SOL and SPL balances matched the quote, including the 0.00001 SOL fee. The treasury had 0 devnet SOL, so the sale was blocked before simulation. |
+
+The live gate is pending. Fund the treasury and send the confirmed buy and sell Explorer links from the README check. Phase 5 follows verified live settlement.

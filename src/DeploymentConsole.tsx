@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { TradeConsole } from './TradeConsole'
 import { devnetExplorer, devnetRpc, WalletError } from './core/blockchain/network'
 import {
   DEFAULT_CREATOR_PERCENT, deployToken, quoteDeployment, TOKEN_DECIMALS, TOKEN_SUPPLY, validateTokenDraft,
@@ -144,6 +145,7 @@ export function DeploymentConsole({ account, requireCurrent, refreshWallet }: Pr
           <p><a href={devnetExplorer('tx', receipt.signature)} target="_blank" rel="noreferrer">View confirmed deployment signature</a></p>
         </article>
       ))}
+      {receipts.length > 0 && <TradeConsole tokens={receipts} account={account} requireCurrent={requireCurrent} refreshWallet={refreshWallet} />}
     </section>
   )
 }

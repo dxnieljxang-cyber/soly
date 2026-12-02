@@ -1,6 +1,6 @@
 # Soly
 
-Soly is a classroom prototype for assisted SPL token deployment and simulated markets on Solana devnet. The test console covers Phantom sign-in, disposable devnet wallets and SPL token deployment.
+Soly is a classroom prototype for assisted SPL token deployment and simulated markets on Solana devnet. The test console covers Phantom sign-in, disposable devnet wallets, SPL deployment and treasury settlement.
 
 ## Run locally
 
@@ -18,7 +18,7 @@ In Windows PowerShell, use `npm.cmd` in place of `npm` if script execution is bl
 | Command | Purpose |
 | --- | --- |
 | `npm run typecheck` | Check TypeScript. |
-| `npm test` | Run the console, SDK, authentication, storage, withdrawal and deployment tests offline. |
+| `npm test` | Run the console, wallet, deployment, market and settlement tests offline. |
 | `npm run build` | Type-check and build static files in `dist/` for the GitHub Pages project path `/soly/`. |
 | `npm run preview` | Serve the build at [the local preview URL](http://localhost:4173/soly/). Run the build first. |
 
@@ -42,5 +42,13 @@ Wallets are stored per browser origin and Phantom account. Keep using the same l
 4. Wait for **Deployment finalized**. The receipt should show a supply of **1 billion** with **6 decimals**, **50 million** tokens in the creator account, **950 million** in the treasury account, revoked mint authority and disabled freeze authority. Share the public deployment signature link for an independent check.
 
 The execution wallet pays for the mint, both token accounts and the network fee. The treasury only receives tokens during deployment. Name, ticker, placeholder image and the confirmed receipt are browser-local.
+
+## Phase 4 live check
+
+1. Refresh [the local console](http://127.0.0.1:5173/soly/) and sign in with the same Phantom account used for the Phase 3 mint. Under **Developer settings**, copy the treasury address and send it **0.1 devnet SOL** from Phantom. Use **Refresh trade balances** to verify funding.
+2. Under **Trade on devnet**, select the Phase 3 token. Review a **0.01 SOL** buy, check the token output and fee, then click **Confirm buy** once. Wait for **Trade finalized**.
+3. Switch to **Sell**, leave **25%** selected, and review and confirm the sale. Wait for **Trade finalized**, then share both public **Transaction** links from **Confirmed trades**. Each trade should settle without a Phantom transaction prompt.
+
+The execution wallet pays the network fee. The treasury needs real devnet SOL for sales and real SPL inventory for buys. Quoted prices come from session-only virtual reserves. Refreshing the page starts a fresh virtual market and retains confirmed transactions in local history. Keep the tab open while a trade is pending.
 
 See [PROGRESS.md](PROGRESS.md) for the checkpoint and remaining validation.
