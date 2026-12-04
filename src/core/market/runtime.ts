@@ -2,7 +2,7 @@ import type { Signature } from '@solana/kit'
 import { WalletError } from '../blockchain/network'
 import { TOKEN_SUPPLY } from '../deployment/token'
 import { recordCandle, type Candle } from './candles'
-import { cappedBuyAmount, INITIAL_RESERVES, priceInSol, quoteCurve, type CurveQuote, type Reserves } from './curve'
+import { INITIAL_RESERVES, priceInSol, quoteCurve, type CurveQuote, type Reserves } from './curve'
 
 const profiles = {
   bullish: { buyChance: 0.72, buyBps: [180, 780], sellBps: [180, 650], delay: [1800, 2000] },
@@ -16,6 +16,11 @@ const LARGE_TRADE_CHANCE = 0.34
 const LARGE_TRADE_BPS = [1_600, 3_600] as const
 const LAUNCH_BUY_BPS = [450, 1_400] as const
 const LAUNCH_SELL_BPS = [350, 900] as const
+const SOFT_TARGET = 10
+const FIRST_PEAK = 9.55
+const TAPER_START = 4
+const LAUNCH_PRICE = priceInSol(INITIAL_RESERVES)
+const MAX_SIZING_RESERVE = 30_000_000_000n
 const MAX_EVENTS = 120
 type Profile = keyof typeof profiles
 type EventOrigin = { source: 'simulated' } | { source: 'settled'; signature: Signature }
@@ -43,6 +48,7 @@ interface Market {
   nextAt: number
   holds: number
   closed: boolean
+  reachedPeak: boolean
 }
 
 export const marketKey = (owner: string, mint: string) => `${owner}:${mint}`
@@ -101,7 +107,7 @@ export function createMarketRuntime(random = Math.random, now = Date.now) {
     if (markets.has(key)) return key
     const createdAt = now()
     const market: Market = {
-      owner, nextAt: createdAt, holds: 0, closed: false,
+      owner, nextAt: createdAt, holds: 0, closed: false, reachedPeak: false,
       snapshot: {
         profile: nextProfile(owner), createdAt, initialBiasUntil: createdAt + between([60_000, 120_000]),
         reserves: INITIAL_RESERVES, events: [], candles: [], tradeCount: 0, volume: 0n, graduatedAt: null,
@@ -123,6 +129,8 @@ export function createMarketRuntime(random = Math.random, now = Date.now) {
     const sequence = previous.tradeCount + 1
     const graduatedAt = previous.graduatedAt ??
       (quote.after.sol - INITIAL_RESERVES.sol >= GRADUATION_RAISE ? tradeTime : null)
+    const priceAfter = priceInSol(quote.after)
+    if (priceAfter / LAUNCH_PRICE >= FIRST_PEAK) market.reachedPeak = true
     market.snapshot = {
       ...previous,
       reserves: quote.after,
@@ -130,7 +138,7 @@ export function createMarketRuntime(random = Math.random, now = Date.now) {
       volume: previous.volume + quote.solAmount,
       graduatedAt,
       events: [...previous.events, { ...origin, time: tradeTime, sequence, quote }].slice(-MAX_EVENTS),
-      candles: recordCandle(previous.candles, tradeTime, priceInSol(quote.before), priceInSol(quote.after)),
+      candles: recordCandle(previous.candles, tradeTime, priceInSol(quote.before), priceAfter),
     }
     schedule(market, time)
     notify(key)
@@ -143,18 +151,22 @@ export function createMarketRuntime(random = Math.random, now = Date.now) {
       const { reserves, profile, initialBiasUntil } = market.snapshot
       const launch = time < initialBiasUntil
       const settings = profiles[profile]
-      const buying = random() < (launch ? 0.78 : settings.buyChance)
+      const multiple = priceInSol(reserves) / LAUNCH_PRICE
+      const approach = Math.max(0, Math.min(1, (multiple - TAPER_START) / (SOFT_TARGET - TAPER_START)))
+      // Once the first peak is reached, reduce synthetic demand at elevated prices for the rest of the market session.
+      const cooling = market.reachedPeak ? Math.max(0, Math.min(1, (multiple - 3.5) / 4.5)) : 0
+      const buying = random() < (launch ? 0.78 : settings.buyChance) * (1 - 0.82 * cooling)
       const usualSize = buying
         ? (launch ? LAUNCH_BUY_BPS : settings.buyBps)
         : (launch ? LAUNCH_SELL_BPS : settings.sellBps)
       const size = random() < LARGE_TRADE_CHANCE ? LARGE_TRADE_BPS : usualSize
-      const budget = reserves.sol * BigInt(between(size)) / 10_000n
-      const cappedBuy = buying ? cappedBuyAmount(reserves, budget) : 0n
+      const scale = buying ? 0.04 + 0.96 * (1 - approach) ** 2 : 1
+      const sizingReserve = reserves.sol > MAX_SIZING_RESERVE ? MAX_SIZING_RESERVE : reserves.sol
+      const budget = sizingReserve * BigInt(Math.max(1, Math.round(between(size) * scale))) / 10_000n
+      const input = buying ? budget : reserves.tokens * budget / reserves.sol
       let quote: CurveQuote
       try {
-        quote = cappedBuy > 0n
-          ? quoteCurve(reserves, 'buy', cappedBuy)
-          : quoteCurve(reserves, 'sell', reserves.tokens * budget / reserves.sol)
+        quote = quoteCurve(reserves, buying ? 'buy' : 'sell', input)
       } catch (error) {
         if (!(error instanceof WalletError)) throw error
         schedule(market, time)

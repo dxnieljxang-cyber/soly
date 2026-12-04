@@ -1,7 +1,7 @@
 import { useCallback, useSyncExternalStore } from 'react'
 import { PriceChart } from './PriceChart'
 import { devnetExplorer } from './core/blockchain/network'
-import { formatPrice, formatTokens, MAX_PRICE_MULTIPLIER } from './core/market/curve'
+import { formatPrice, formatTokens } from './core/market/curve'
 import { marketMetrics, sessionMarkets } from './core/market/runtime'
 import { formatSol } from './core/wallet/amount'
 
@@ -18,7 +18,6 @@ export function MarketPreview({ market, ticker }: { market: string; ticker: stri
       <PriceChart key={market} candles={snapshot.candles} />
       <dl className="metric-grid">
         <div><dt>Price</dt><dd>{formatPrice(price)} SOL per {ticker}</dd></div>
-        <div><dt>Price cap</dt><dd>{MAX_PRICE_MULTIPLIER.toString()}× launch price</dd></div>
         <div><dt>Implied market cap</dt><dd>{formatSol(marketCapLamports)} SOL</dd></div>
         <div><dt>Virtual liquidity</dt><dd>{formatSol(liquidityLamports)} SOL</dd></div>
         <div><dt>Session volume</dt><dd>{formatSol(snapshot.volume)} SOL across {snapshot.tradeCount} trades</dd></div>

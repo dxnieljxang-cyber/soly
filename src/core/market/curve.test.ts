@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { cappedBuyAmount, INITIAL_RESERVES, MAX_PRICE_MULTIPLIER, quoteCurve, sellAmount } from './curve'
+import { INITIAL_RESERVES, priceInSol, quoteCurve, sellAmount } from './curve'
 
 test('buy and sell round down in base units and preserve the reserve product', () => {
   const buy = quoteCurve(INITIAL_RESERVES, 'buy', 10_000_000n)
@@ -26,21 +26,21 @@ test('quotes reject invalid reserves and amounts and cannot empty a reserve', ()
   expect(large.solAmount).toBeLessThan(INITIAL_RESERVES.sol)
 })
 
-test('sell presets use current real holdings and round down without overselling', () => {
+test('sell presets and custom percentages use current holdings and round down without overselling', () => {
   expect(sellAmount(11n, 25)).toBe(2n)
   expect(sellAmount(11n, 50)).toBe(5n)
   expect(sellAmount(11n, 75)).toBe(8n)
   expect(sellAmount(11n, 100)).toBe(11n)
   expect(() => sellAmount(1n, 25)).toThrow('not enough')
-  expect(() => sellAmount(100n, 101)).toThrow('Choose')
+  expect(sellAmount(10_002n, '37.25%')).toBe(3725n)
+  expect(sellAmount(10_000n, '.01')).toBe(1n)
+  for (const invalid of ['0', '100.01', '0.009', '1e1', '-5', '', '.', 'NaN']) {
+    expect(() => sellAmount(100n, invalid)).toThrow('sell percentage')
+  }
 })
 
-test('the first lamport over a 10× spot price is rejected and selling restores headroom', () => {
-  const amount = cappedBuyAmount(INITIAL_RESERVES, 20_000_000_000n)
-  const quote = quoteCurve(INITIAL_RESERVES, 'buy', amount)
-  expect(quote.after.sol * INITIAL_RESERVES.tokens <= quote.after.tokens * INITIAL_RESERVES.sol * MAX_PRICE_MULTIPLIER).toBe(true)
-  expect(() => quoteCurve(INITIAL_RESERVES, 'buy', amount + 1n)).toThrow('10× launch price cap')
-  expect(cappedBuyAmount(quote.after, 10_000n)).toBe(0n)
-  const sell = quoteCurve(quote.after, 'sell', 1_000_000_000_000n)
-  expect(cappedBuyAmount(sell.after, 10_000n)).toBe(10_000n)
+test('the synthetic target leaves executable reserve quotes open above 10×', () => {
+  const quote = quoteCurve(INITIAL_RESERVES, 'buy', 7_000_000_000n)
+  expect(priceInSol(quote.after)).toBeGreaterThan(priceInSol(INITIAL_RESERVES) * 10)
+  expect(quote.after.sol * quote.after.tokens).toBeGreaterThanOrEqual(INITIAL_RESERVES.sol * INITIAL_RESERVES.tokens)
 })

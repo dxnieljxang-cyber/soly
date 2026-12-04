@@ -98,10 +98,17 @@ fieldset { min-inline-size: 0; }
 .position-stats { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .2rem .5rem; margin: .5rem 0 0; }
 .position-stats dd { text-align: right; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .position-stats dd + dt { margin-top: 0; }
+.pnl-positive { color: #13704a; }
+.pnl-negative { color: #b42318; }
+.trade-tabs, .trade-presets { display: flex; flex-wrap: wrap; gap: .3rem; }
+.trade-tabs { border-bottom: 1px solid var(--line); }
+.trade-tabs button { flex: 1; padding: .45rem; border: 0; border-bottom: 2px solid transparent; background: transparent; }
+.trade-tabs [aria-selected="true"] { font-weight: bold; border-bottom-color: #475569; }
 .market-chart { margin-inline: 0; }
-.market-chart canvas { display: block; width: 100%; height: auto; cursor: crosshair; touch-action: pan-y; }
+.market-chart canvas { display: block; width: 100%; height: clamp(270px, 28vw, 390px); cursor: crosshair; touch-action: pan-y; }
 .market-chart canvas:active { cursor: grabbing; }
-.chart-toolbar { display: flex; gap: .3rem; flex-wrap: wrap; }
+.chart-toolbar, .chart-toolbar > div { display: flex; gap: .3rem; flex-wrap: wrap; }
+.chart-toolbar { justify-content: space-between; }
 .chart-toolbar [aria-pressed="true"] { font-weight: bold; border-color: #475569; }
 .market-chart figcaption { font-variant-numeric: tabular-nums; }
 #assisted-deployment { scroll-margin-top: calc(var(--header-height) + 1rem); }

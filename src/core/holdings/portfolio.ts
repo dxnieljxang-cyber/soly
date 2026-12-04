@@ -9,6 +9,7 @@ export function positionPerformance(creatorTokens: bigint, confirmedTokens: bigi
   let trackedTokens = creatorTokens
   let basis = referenceValue(creatorTokens, INITIAL_RESERVES)
   let realized = 0n
+  let realizedBasis = 0n
   let cashFlow = 0n
   let complete = true
 
@@ -33,6 +34,7 @@ export function positionPerformance(creatorTokens: bigint, confirmedTokens: bigi
       }
       const soldBasis = trackedTokens === 0n ? 0n : basis * tokens / trackedTokens
       basis -= soldBasis
+      realizedBasis += soldBasis
       trackedTokens -= tokens
       realized += proceeds - soldBasis
     }
@@ -48,7 +50,16 @@ export function positionPerformance(creatorTokens: bigint, confirmedTokens: bigi
     closed,
     basis: reconciled ? basis : null,
     realized: reconciled ? realized : null,
+    realizedBasis: reconciled ? realizedBasis : null,
     unrealized: reconciled && value !== null ? value - basis : null,
     cashFlow,
   }
+}
+
+export function formatPnlPercent(pnl: bigint, basis: bigint | null) {
+  if (basis === null || basis <= 0n) return null
+  const absolute = pnl < 0n ? -pnl : pnl
+  const rate = (absolute * 10_000n + basis / 2n) / basis
+  const sign = rate === 0n ? '' : pnl < 0n ? '-' : '+'
+  return `${sign}${rate / 100n}.${(rate % 100n).toString().padStart(2, '0')}%`
 }

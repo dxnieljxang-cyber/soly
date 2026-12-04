@@ -5,7 +5,9 @@ export const CHART_INTERVALS = [
   { label: '15s', ms: 15_000 }, { label: '1m', ms: 60_000 },
 ] as const
 const LONGEST_INTERVAL_MS = CHART_INTERVALS.at(-1)!.ms
-const MAX_VISIBLE_SLOTS = 40
+export const DEFAULT_VISIBLE_SLOTS = 40
+const MIN_VISIBLE_SLOTS = 8
+const MAX_VISIBLE_SLOTS = 180
 
 export interface Candle {
   readonly time: number
@@ -49,12 +51,21 @@ export function aggregateCandles(candles: readonly Candle[], interval: number): 
   return grouped
 }
 
-export function chartWindow(candles: readonly Candle[], interval: number, requestedEnd?: number) {
+export function chartWindow(candles: readonly Candle[], interval: number, requestedEnd?: number, requestedSlots = DEFAULT_VISIBLE_SLOTS) {
   const first = candles[0]?.time ?? 0
   const latest = candles.at(-1)?.time ?? first
-  const slots = Math.min(MAX_VISIBLE_SLOTS, Math.max(8, (latest - first) / interval + 1))
+  const maximumSlots = Math.min(MAX_VISIBLE_SLOTS, Math.max(MIN_VISIBLE_SLOTS, (latest - first) / interval + 1))
+  const slots = Math.min(maximumSlots, Math.max(MIN_VISIBLE_SLOTS, requestedSlots))
   const oldestEnd = Math.min(latest, first + (slots - 1) * interval)
   const end = Math.max(oldestEnd, Math.min(latest, requestedEnd ?? latest))
   const start = end - (slots - 1) * interval
-  return { start, end, latest, oldestEnd, slots, candles: candles.filter(candle => candle.time >= start && candle.time <= end) }
+  return { start, end, latest, oldestEnd, slots, candles: candles.filter(candle => candle.time >= start - interval / 2 && candle.time <= end + interval / 2) }
+}
+
+export function zoomChart(candles: readonly Candle[], interval: number, current: ReturnType<typeof chartWindow>, factor: number, anchor: number) {
+  const resized = chartWindow(candles, interval, current.end, current.slots * factor)
+  if (resized.slots === current.slots) return current
+  const anchorTime = current.start + (current.end - current.start) * anchor
+  const nextEnd = anchorTime + (resized.slots - 1) * interval * (1 - anchor)
+  return chartWindow(candles, interval, nextEnd, resized.slots)
 }

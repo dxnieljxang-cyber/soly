@@ -1,61 +1,104 @@
-import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
-import { aggregateCandles, CANDLE_INTERVAL_MS, CHART_INTERVALS, chartWindow, type Candle } from './core/market/candles'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
+import { aggregateCandles, CANDLE_INTERVAL_MS, CHART_INTERVALS, chartWindow, DEFAULT_VISIBLE_SLOTS, zoomChart, type Candle } from './core/market/candles'
 import { formatPrice } from './core/market/curve'
 
 const clockTime = new Intl.DateTimeFormat(undefined, { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false })
-const width = 720
-const height = 280
-const left = 95
-const right = width - 14
-const top = 14
-const bottom = height - 26
+const chartBottomMargin = 45
 
 interface Point { x: number; y: number }
+interface Plot { left: number; right: number; top: number; bottom: number }
+interface Size { width: number; height: number; density: number }
+interface View { slots: number; end?: number }
 
-function pointOnChart(event: PointerEvent<HTMLCanvasElement>): Point {
+function chartPoint(event: PointerEvent<HTMLCanvasElement>): Point {
   const bounds = event.currentTarget.getBoundingClientRect()
-  return { x: (event.clientX - bounds.left) * width / bounds.width, y: (event.clientY - bounds.top) * height / bounds.height }
+  return { x: event.clientX - bounds.left, y: event.clientY - bounds.top }
 }
 
-function drawChart(context: CanvasRenderingContext2D, window: ReturnType<typeof chartWindow>, interval: number, step: number, cursor?: Point) {
-  context.clearRect(0, 0, width, height)
-  if (window.candles.length === 0) return
-  const minimum = Math.min(...window.candles.map(candle => candle.low))
-  const maximum = Math.max(...window.candles.map(candle => candle.high))
-  const span = maximum - minimum || maximum * 0.02
-  const floor = minimum - span * 0.06
-  const ceiling = maximum + span * 0.06
-  const y = (price: number) => bottom - (price - floor) / (ceiling - floor) * (bottom - top)
-  const bodyWidth = Math.min(17, step * 0.64)
+function insidePlot(point: Point, plot: Plot) {
+  return point.x >= plot.left && point.x < plot.right && point.y >= plot.top && point.y <= plot.bottom
+}
 
-  context.font = '12px sans-serif'
+function drawChart(
+  context: CanvasRenderingContext2D, size: Size, plot: Plot, viewport: ReturnType<typeof chartWindow>,
+  interval: number, hasHistory: boolean, cursor?: Point,
+) {
+  const { width, height, density } = size
+  const { left, right, top, bottom } = plot
+  const plotWidth = right - left
+  const step = plotWidth / viewport.slots
+  context.setTransform(density, 0, 0, density, 0, 0)
+  context.clearRect(0, 0, width, height)
+  context.font = '11px system-ui, sans-serif'
   context.lineWidth = 1
+  context.fillStyle = '#334155'
+  context.strokeStyle = '#94a3b8'
+  context.beginPath()
+  context.moveTo(left, bottom)
+  context.lineTo(right, bottom)
+  context.lineTo(right, top)
+  context.stroke()
+  context.textAlign = 'center'
+  context.fillText('Time (local)', left + plotWidth / 2, height - 6)
+  context.save()
+  context.translate(width - 5, (top + bottom) / 2)
+  context.rotate(-Math.PI / 2)
+  context.fillText('Price (SOL per token)', 0, 0)
+  context.restore()
+
+  if (hasHistory) {
+    const divisions = Math.max(2, Math.min(5, Math.floor(plotWidth / 90)))
+    for (let index = 0; index < divisions; index += 1) {
+      const fraction = index / (divisions - 1)
+      const time = viewport.start + (viewport.end - viewport.start) * fraction
+      const x = left + step / 2 + (plotWidth - step) * fraction
+      context.textAlign = index === 0 ? 'left' : index === divisions - 1 ? 'right' : 'center'
+      context.fillText(clockTime.format(time), x, bottom + 16)
+    }
+  }
+
+  if (!viewport.candles.length) return
+  const low = Math.min(...viewport.candles.map(candle => candle.low))
+  const high = Math.max(...viewport.candles.map(candle => candle.high))
+  const padding = (high - low || high * 0.04) * 0.09
+  const floor = Math.max(0, low - padding)
+  const ceiling = high + padding
+  const y = (price: number) => bottom - (price - floor) / (ceiling - floor) * (bottom - top)
+  const bodyWidth = Math.min(5, Math.max(1, step * 0.36))
+
   context.textAlign = 'left'
-  for (const price of maximum === minimum ? [maximum] : [maximum, (maximum + minimum) / 2, minimum]) {
+  context.strokeStyle = '#e2e8f0'
+  for (let index = 0; index <= 4; index += 1) {
+    const price = floor + (ceiling - floor) * (index / 4)
     const level = y(price)
-    context.fillStyle = '#334155'
-    context.fillText(formatPrice(price), 4, level + 4, left - 12)
-    context.strokeStyle = '#cbd5e1'
+    context.fillText(formatPrice(price), right + 5, level + 4, width - right - 22)
+    if (index === 0) continue
     context.beginPath()
     context.moveTo(left, level)
     context.lineTo(right, level)
     context.stroke()
   }
-  for (const candle of window.candles) {
-    const x = left + ((candle.time - window.start) / interval + 0.5) * step
+
+  context.save()
+  context.beginPath()
+  context.rect(left, top, plotWidth, bottom - top)
+  context.clip()
+  for (const candle of viewport.candles) {
+    const center = left + ((candle.time - viewport.start) / interval + 0.5) * step
+    const x = (Math.floor(center * density) + 0.5) / density
     const color = candle.close >= candle.open ? '#168052' : '#b91c1c'
     context.strokeStyle = color
     context.fillStyle = color
+    context.lineWidth = 1
     context.beginPath()
     context.moveTo(x, y(candle.high))
     context.lineTo(x, y(candle.low))
     context.stroke()
     const open = y(candle.open)
     const close = y(candle.close)
-    context.fillRect(x - bodyWidth / 2, Math.min(open, close), bodyWidth, Math.max(2, Math.abs(open - close)))
+    context.fillRect(x - bodyWidth / 2, Math.min(open, close), bodyWidth, Math.max(1, Math.abs(open - close)))
   }
-  if (cursor && cursor.x >= left && cursor.x < right && cursor.y >= top && cursor.y <= bottom) {
-    context.save()
+  if (cursor && insidePlot(cursor, plot)) {
     context.setLineDash([4, 3])
     context.strokeStyle = '#64748b'
     context.beginPath()
@@ -64,71 +107,131 @@ function drawChart(context: CanvasRenderingContext2D, window: ReturnType<typeof 
     context.moveTo(left, cursor.y)
     context.lineTo(right, cursor.y)
     context.stroke()
-    context.restore()
   }
-  context.fillStyle = '#334155'
-  context.fillText(clockTime.format(window.start), left, height - 4)
-  context.textAlign = 'right'
-  context.fillText(clockTime.format(window.end), right, height - 4)
+  context.restore()
 }
 
 export function PriceChart({ candles }: { candles: readonly Candle[] }) {
   const canvas = useRef<HTMLCanvasElement>(null)
-  const drag = useRef<{ pointerId: number; x: number; end: number; interval: number; step: number }>(undefined)
+  const drag = useRef<{ id: number; x: number; end: number; msPerPixel: number }>(undefined)
+  const [size, setSize] = useState<Size>({ width: 0, height: 0, density: 1 })
   const [interval, setInterval] = useState<number>(CANDLE_INTERVAL_MS)
-  const [requestedEnd, setRequestedEnd] = useState<number>()
+  const [view, setView] = useState<View>({ slots: DEFAULT_VISIBLE_SLOTS })
   const [cursor, setCursor] = useState<Point>()
   const series = useMemo(() => aggregateCandles(candles, interval), [candles, interval])
-  const window = useMemo(() => chartWindow(series, interval, requestedEnd), [series, interval, requestedEnd])
-  const step = (right - left) / window.slots
-  const hoveredTime = cursor && cursor.x >= left && cursor.x < right && cursor.y >= top && cursor.y <= bottom
-    ? window.start + Math.floor((cursor.x - left) / step) * interval : undefined
-  const readout = hoveredTime === undefined ? window.candles.at(-1) : window.candles.find(candle => candle.time === hoveredTime)
+  const viewport = useMemo(() => chartWindow(series, interval, view.end, view.slots), [series, interval, view])
+  const plot = useMemo(() => ({ left: 8, right: Math.max(9, size.width - 96), top: 14, bottom: size.height - chartBottomMargin }), [size])
+  const step = (plot.right - plot.left) / viewport.slots
+  const hoveredTime = cursor && insidePlot(cursor, plot)
+    ? Math.round((viewport.start + ((cursor.x - plot.left) / step - 0.5) * interval) / interval) * interval : undefined
+  const readout = hoveredTime === undefined ? viewport.candles.at(-1) : viewport.candles.find(candle => candle.time === hoveredTime)
+
+  useLayoutEffect(() => {
+    const element = canvas.current
+    if (!element) return
+    const measure = () => {
+      const bounds = element.getBoundingClientRect()
+      if (!bounds.width || !bounds.height) return
+      const density = window.devicePixelRatio || 1
+      setSize(previous => previous.width === bounds.width && previous.height === bounds.height && previous.density === density
+        ? previous : { width: bounds.width, height: bounds.height, density })
+    }
+    const observer = new ResizeObserver(measure)
+    observer.observe(element)
+    window.addEventListener('resize', measure)
+    measure()
+    return () => {
+      observer.disconnect()
+      window.removeEventListener('resize', measure)
+    }
+  }, [])
+
+  useLayoutEffect(() => {
+    const context = canvas.current?.getContext('2d')
+    if (context && size.width > 0) drawChart(context, size, plot, viewport, interval, series.length > 0, cursor)
+  }, [size, plot, viewport, interval, series.length, cursor])
+
+  const zoom = useCallback((factor: number, anchor = 1) => {
+    setView(previous => {
+      const current = chartWindow(series, interval, previous.end, previous.slots)
+      const next = zoomChart(series, interval, current, factor, anchor)
+      return next === current ? previous : { slots: next.slots, end: next.end < next.latest ? next.end : undefined }
+    })
+  }, [series, interval])
 
   useEffect(() => {
-    const context = canvas.current?.getContext('2d')
-    if (context) drawChart(context, window, interval, step, cursor)
-  }, [window, interval, step, cursor])
+    const element = canvas.current
+    if (!element) return
+    const wheel = (event: WheelEvent) => {
+      if (!series.length || !event.deltaY) return
+      event.preventDefault()
+      const position = event.clientX - element.getBoundingClientRect().left
+      const anchor = Math.max(0, Math.min(1, (position - plot.left) / (plot.right - plot.left)))
+      const units = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? 120 : 1
+      const delta = Math.max(-160, Math.min(160, event.deltaY * units))
+      zoom(Math.exp(delta * 0.003), anchor)
+    }
+    element.addEventListener('wheel', wheel, { passive: false })
+    return () => element.removeEventListener('wheel', wheel)
+  }, [series.length, plot, zoom])
 
   function panTo(end: number) {
-    const clamped = Math.max(window.oldestEnd, Math.min(window.latest, end))
-    setRequestedEnd(clamped === window.latest ? undefined : clamped)
+    const clamped = Math.max(viewport.oldestEnd, Math.min(viewport.latest, end))
+    const nextEnd = clamped === viewport.latest ? undefined : clamped
+    setView(previous => previous.end === nextEnd ? previous : { ...previous, end: nextEnd })
   }
 
   return (
     <figure className="market-chart">
-      <div className="chart-toolbar" role="group" aria-label="Chart interval">
-        {CHART_INTERVALS.map(({ label, ms }) => (
-          <button key={ms} type="button" aria-pressed={interval === ms} onClick={() => {
-            setInterval(ms)
-            setRequestedEnd(undefined)
+      <div className="chart-toolbar">
+        <div role="group" aria-label="Chart interval">
+          {CHART_INTERVALS.map(({ label, ms }) => (
+            <button key={ms} type="button" aria-pressed={interval === ms} onClick={() => {
+              setInterval(ms)
+              setView({ slots: DEFAULT_VISIBLE_SLOTS })
+              setCursor(undefined)
+            }}>{label}</button>
+          ))}
+        </div>
+        <div role="group" aria-label="Chart controls">
+          <button type="button" aria-label="Zoom out" onClick={() => zoom(1.3)} disabled={series.length < 2}>−</button>
+          <button type="button" aria-label="Zoom in" onClick={() => zoom(1 / 1.3)} disabled={series.length < 2}>+</button>
+          <button type="button" disabled={view.end === undefined} onClick={() => {
+            setView(previous => ({ ...previous, end: undefined }))
             setCursor(undefined)
-          }}>{label}</button>
-        ))}
-        <button type="button" disabled={requestedEnd === undefined} onClick={() => {
-          setRequestedEnd(undefined)
-          setCursor(undefined)
-        }}>Back to live</button>
+          }}>Back to live</button>
+        </div>
       </div>
-      <canvas ref={canvas} width={width} height={height} tabIndex={0} role="img"
-        aria-label="Candlestick chart of simulated SOL prices" aria-describedby="market-chart-help"
+      <canvas ref={canvas} width={Math.round(size.width * size.density)} height={Math.round(size.height * size.density)}
+        tabIndex={0} role="img" aria-label="Candlestick chart. Time on the horizontal axis and SOL per token on the vertical axis."
+        aria-describedby="market-chart-help"
         onPointerDown={event => {
           if (event.button !== 0 || !event.isPrimary) return
-          drag.current = { pointerId: event.pointerId, x: pointOnChart(event).x, end: window.end, interval, step }
+          drag.current = { id: event.pointerId, x: chartPoint(event).x, end: viewport.end, msPerPixel: interval / step }
           event.currentTarget.setPointerCapture(event.pointerId)
         }}
         onPointerMove={event => {
-          const point = pointOnChart(event)
+          const point = chartPoint(event)
           setCursor(point)
           const start = drag.current
-          if (start?.pointerId === event.pointerId) {
-            panTo(start.end - Math.round((point.x - start.x) / start.step) * start.interval)
-          }
+          if (start?.id === event.pointerId) panTo(start.end - (point.x - start.x) * start.msPerPixel)
         }}
         onPointerLeave={() => setCursor(undefined)}
         onLostPointerCapture={() => { drag.current = undefined }}
         onKeyDown={event => {
-          const destinations: Partial<Record<string, number>> = { ArrowLeft: window.end - interval, ArrowRight: window.end + interval, Home: window.oldestEnd, End: window.latest }
+          if (event.key === '+' || event.key === '=') {
+            event.preventDefault()
+            zoom(1 / 1.3)
+            return
+          }
+          if (event.key === '-') {
+            event.preventDefault()
+            zoom(1.3)
+            return
+          }
+          const destinations: Partial<Record<string, number>> = {
+            ArrowLeft: viewport.end - interval, ArrowRight: viewport.end + interval, Home: viewport.oldestEnd, End: viewport.latest,
+          }
           const destination = destinations[event.key]
           if (destination === undefined) return
           event.preventDefault()
@@ -136,8 +239,8 @@ export function PriceChart({ candles }: { candles: readonly Candle[] }) {
           panTo(destination)
         }} />
       <figcaption>
-        <span id="market-chart-help">Drag or use the arrow keys to pan. Hover to inspect a candle.</span>
-        {series.length > 0 && <div>{clockTime.format(window.start)}–{clockTime.format(window.end)} · SOL per token</div>}
+        <span id="market-chart-help">Scroll to zoom, drag to pan, or hover for candle values.</span>
+        {series.length > 0 && <div>{clockTime.format(viewport.start)}–{clockTime.format(viewport.end)} · SOL per token</div>}
         {readout ? <div>
           {clockTime.format(readout.time)} · Open {formatPrice(readout.open)} · High {formatPrice(readout.high)} · Low {formatPrice(readout.low)} · Close {formatPrice(readout.close)}
         </div> : <div>{series.length ? 'No trades in this interval.' : 'Waiting for the first candle.'}</div>}

@@ -3,7 +3,7 @@ import type { Address } from '@solana/kit'
 import { TradeConsole } from './TradeConsole'
 import { devnetExplorer, devnetRpc, WalletError } from './core/blockchain/network'
 import type { DeploymentReceipt } from './core/deployment/token'
-import { positionPerformance } from './core/holdings/portfolio'
+import { formatPnlPercent, positionPerformance } from './core/holdings/portfolio'
 import { formatTokens, INITIAL_RESERVES } from './core/market/curve'
 import { marketKey, sessionMarkets } from './core/market/runtime'
 import { readExecutionHoldings } from './core/settlement/accounts'
@@ -22,6 +22,13 @@ interface Props {
 }
 
 const sol = (amount: bigint | null | undefined) => amount == null ? 'Unavailable' : `${formatSol(amount)} SOL`
+
+function Pnl({ amount, basis }: { amount: bigint | null; basis: bigint | null }) {
+  if (amount === null) return 'Unavailable'
+  const percent = formatPnlPercent(amount, basis)
+  const color = amount > 0n ? 'pnl-positive' : amount < 0n ? 'pnl-negative' : undefined
+  return <span className={color}>{amount > 0n ? '+' : ''}{sol(amount)}{percent && ` (${percent})`}</span>
+}
 
 function addKnown(values: readonly (bigint | null)[]) {
   let total = 0n
@@ -125,6 +132,7 @@ export function HoldingsConsole({ account, tokens, executionSol, requireCurrent,
   const hasLedger = historyLoaded || positions.length === 0
   const basis = hasLedger ? addKnown(positions.map(position => position.performance.basis)) : null
   const realized = hasLedger ? addKnown(positions.map(position => position.performance.realized)) : null
+  const realizedBasis = hasLedger ? addKnown(positions.map(position => position.performance.realizedBasis)) : null
   const unrealized = hasLedger ? addKnown(positions.map(position => position.performance.unrealized)) : null
   const cashFlow = hasLedger ? positions.reduce((sum, position) => sum + position.performance.cashFlow, 0n) : null
 
@@ -138,8 +146,8 @@ export function HoldingsConsole({ account, tokens, executionSol, requireCurrent,
             <div><dt>Available devnet SOL</dt><dd>{sol(executionSol)}</dd></div>
             <div><dt>Estimated token value</dt><dd>{sol(tokenValue)}</dd></div>
             <div><dt>Combined reference portfolio value</dt><dd>{sol(totalValue)}</dd></div>
-            <div><dt>Reference realized P&amp;L</dt><dd>{sol(realized)}</dd></div>
-            <div><dt>Reference unrealized P&amp;L</dt><dd>{sol(unrealized)}</dd></div>
+            <div><dt>Reference realized P&amp;L</dt><dd><Pnl amount={realized} basis={realizedBasis} /></dd></div>
+            <div><dt>Reference unrealized P&amp;L</dt><dd><Pnl amount={unrealized} basis={basis} /></dd></div>
             <div><dt>Actual net SOL from confirmed trades in this demo</dt><dd>{sol(cashFlow)}</dd></div>
           </dl>
           <details>
@@ -166,7 +174,7 @@ export function HoldingsConsole({ account, tokens, executionSol, requireCurrent,
                 <dl className="position-stats">
                   <dt>Tokens</dt><dd>{amount === undefined ? 'Unavailable' : formatTokens(amount)}</dd>
                   <dt>Est. value</dt><dd>{sol(performance.value)}</dd>
-                  <dt>Open P&amp;L</dt><dd>{sol(performance.unrealized)}</dd>
+                  <dt>Open P&amp;L</dt><dd><Pnl amount={performance.unrealized} basis={performance.basis} /></dd>
                 </dl>
               </li>
             ))}</ul>}

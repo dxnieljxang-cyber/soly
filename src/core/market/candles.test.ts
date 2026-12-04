@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { aggregateCandles, CANDLE_INTERVAL_MS, CANDLE_WINDOW, chartWindow, recordCandle, type Candle } from './candles'
+import { aggregateCandles, CANDLE_INTERVAL_MS, CANDLE_WINDOW, chartWindow, recordCandle, zoomChart, type Candle } from './candles'
 
 test('one-second candles keep the opening price and intrasecond high, low and close', () => {
   let candles: readonly Candle[] = []
@@ -41,4 +41,15 @@ test('the viewport pans through retained candles, clamps to history and follows 
   expect(chartWindow(candles, 1_000, 50_000)).toMatchObject({ start: 11_000, end: 50_000 })
   expect(chartWindow(candles, 1_000, -1_000)).toMatchObject({ start: 0, end: 39_000 })
   expect(chartWindow(candles, 1_000, 120_000)).toMatchObject({ end: 99_000 })
+})
+
+test('zoom keeps the cursor time anchored away from the live and history boundaries', () => {
+  const candles = Array.from({ length: 100 }, (_, index) => ({ time: index * 1_000, open: 3, high: 4, low: 2, close: 3 }))
+  const current = chartWindow(candles, 1_000, 70_000)
+  const closer = zoomChart(candles, 1_000, current, 0.5, 0.25)
+  expect(closer).toMatchObject({ start: 36_000, end: 55_000, slots: 20 })
+  expect(zoomChart(candles, 1_000, closer, 2, 0.25)).toEqual(current)
+  const live = chartWindow(candles, 1_000)
+  expect(zoomChart(candles, 1_000, live, 0.5, 1)).toMatchObject({ end: 99_000, slots: 20 })
+  expect(zoomChart(candles, 1_000, live, 1_000, 1)).toMatchObject({ start: 0, end: 99_000, slots: 100 })
 })

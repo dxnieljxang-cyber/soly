@@ -110,24 +110,24 @@ test.each([false, true])('larger simulated trades make sharp moves in both direc
   expect(runtime.read(key).tokens).toBeGreaterThan(0n)
 })
 
-test('large synthetic buys reach the price cap and simulated activity keeps moving', () => {
+test('a seeded bullish market approaches its first peak gradually and then cools', () => {
   let time = 0
-  const draws: number[] = []
-  const runtime = createMarketRuntime(() => draws.shift() ?? 0.50, () => time)
-  const key = runtime.register('owner', 'mint')
+  const runtime = createMarketRuntime(() => 0.30, () => time)
+  const keys = ['a', 'b', 'c'].map(mint => runtime.register('owner', mint))
+  const key = keys.find(key => runtime.snapshot(key)?.profile === 'bullish')!
   runtime.activate('owner')
-  runtime.applySettled(key, quoteCurve(runtime.read(key), 'buy', GRADUATION_RAISE), receipt)
-
-  draws.push(0.10, 0.10, 0.99)
-  time += 6_000
-  runtime.tick()
-  expect(priceInSol(runtime.read(key))).toBeCloseTo(priceInSol(INITIAL_RESERVES) * 10, 15)
-  expect(runtime.snapshot(key)?.events.at(-1)?.quote.direction).toBe('buy')
-  draws.push(0.10, 0.10, 0.99)
-  time += 6_000
-  runtime.tick()
-  expect(runtime.snapshot(key)?.events.at(-1)?.quote.direction).toBe('sell')
-  expect(priceInSol(runtime.read(key))).toBeLessThan(priceInSol(INITIAL_RESERVES) * 10)
+  const multiples: number[] = []
+  for (let tick = 0; tick < 100; tick += 1) {
+    time += 3_000
+    runtime.tick()
+    multiples.push(priceInSol(runtime.read(key)) / priceInSol(INITIAL_RESERVES))
+  }
+  const peak = multiples.findIndex(multiple => multiple >= 9.55)
+  expect(peak).toBeGreaterThan(10)
+  expect(multiples[peak] / multiples[peak - 1]).toBeLessThan(1.05)
+  expect(multiples[peak]).toBeLessThan(10)
+  expect(Math.max(...multiples.slice(peak + 1))).toBeLessThan(multiples[peak])
+  expect(runtime.snapshot(key)?.tradeCount).toBe(100)
 })
 
 test('accepted events drive the chart, volume, liquidity and market cap', () => {

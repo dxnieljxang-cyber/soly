@@ -9,31 +9,9 @@ export interface Reserves {
 }
 
 export const INITIAL_RESERVES: Reserves = Object.freeze({ sol: 3_000_000_000n, tokens: TOKEN_SUPPLY })
-export const MAX_PRICE_MULTIPLIER = 10n
 const TOKEN_SCALE = 10n ** BigInt(TOKEN_DECIMALS)
 const U64_MAX = (1n << 64n) - 1n
 const BPS = 10_000n
-
-function withinPriceCap({ sol, tokens }: Reserves) {
-  return sol * INITIAL_RESERVES.tokens <= tokens * INITIAL_RESERVES.sol * MAX_PRICE_MULTIPLIER
-}
-
-export function cappedBuyAmount(before: Reserves, budget: bigint) {
-  const fits = (amount: bigint) => {
-    const sol = before.sol + amount
-    return withinPriceCap({ sol, tokens: before.tokens - amount * before.tokens / sol })
-  }
-  if (fits(budget)) return budget
-  // The post-buy spot price increases with the input, so find the largest allowed whole lamport.
-  let low = 0n
-  let high = budget
-  while (high - low > 1n) {
-    const midpoint = (low + high) / 2n
-    if (fits(midpoint)) low = midpoint
-    else high = midpoint
-  }
-  return low
-}
 
 export function quoteCurve(before: Reserves, direction: TradeDirection, input: bigint) {
   if (before.sol <= 0n || before.tokens <= 0n) throw new WalletError('Virtual reserves must be positive.')
@@ -46,9 +24,6 @@ export function quoteCurve(before: Reserves, direction: TradeDirection, input: b
   const after: Reserves = Object.freeze(buying
     ? { sol: before.sol + input, tokens: before.tokens - output }
     : { sol: before.sol - output, tokens: before.tokens + input })
-  if (buying && !withinPriceCap(after)) {
-    throw new WalletError(`This buy would exceed the ${MAX_PRICE_MULTIPLIER}× launch price cap. Try a smaller amount or wait for a sell.`)
-  }
   const idealNumerator = input * outputReserve
   const priceImpactBps = (idealNumerator - output * inputReserve) * BPS / idealNumerator
   return Object.freeze({
@@ -59,9 +34,12 @@ export function quoteCurve(before: Reserves, direction: TradeDirection, input: b
 
 export type CurveQuote = ReturnType<typeof quoteCurve>
 
-export function sellAmount(balance: bigint, percent: number) {
-  if (![25, 50, 75, 100].includes(percent)) throw new WalletError('Choose 25%, 50%, 75%, or 100% of your balance.')
-  const amount = balance * BigInt(percent) / 100n
+export function sellAmount(balance: bigint, percent: number | string) {
+  const value = String(percent).trim().replace(/\s*%$/, '')
+  const match = /^(\d{1,3})?(?:\.(\d{1,2}))?$/.exec(value)
+  const rate = match ? BigInt(match[1] ?? '0') * 100n + BigInt((match[2] ?? '').padEnd(2, '0')) : 0n
+  if (rate <= 0n || rate > BPS) throw new WalletError('Enter a sell percentage from 0.01% to 100%, with up to two decimal places.')
+  const amount = balance * rate / BPS
   if (amount <= 0n) throw new WalletError('There are not enough tokens for that sell percentage.')
   return amount
 }

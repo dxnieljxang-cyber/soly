@@ -16,7 +16,7 @@ import { parseSol } from '../wallet/amount'
 import { readTradeBalances, validateTradeFunds, type TradeAccounts, type TradeBalances } from './accounts'
 
 type TradeToken = Pick<DeploymentReceipt, 'mint' | 'creatorToken' | 'treasuryToken'>
-export type TradeInput = { direction: 'buy'; sol: string } | { direction: 'sell'; percent: number }
+export type TradeInput = { direction: 'buy'; sol: string } | { direction: 'sell'; percent: number | string }
 
 export class SettlementVerificationError extends WalletError {}
 

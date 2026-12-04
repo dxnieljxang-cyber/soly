@@ -203,3 +203,11 @@ Holdings shows only confirmed trades for the current demo. Sellout receipts stay
 The reserve engine caps the SOL spot price at 10× launch across all profiles. Synthetic buys fit within the cap and executable buys above it fail at quote review. Graduation moved to 6 net virtual SOL because the 3 SOL starting reserve reaches 10× at roughly 6.49 net virtual SOL. The chart shows 1s, 5s, 15s and 1m candles with hover OHLC, drag and keyboard panning, and a return to live data. Approximately 30 minutes of candles stay in memory.
 
 `npm run typecheck`, `npm test` (57 passed in 13 files), and `npm run build` passed. Vite retains its existing bundle size warning. Isolated Chrome verified chart intervals, mouse panning, return to live, a 99.99% simulated drawdown retaining a position, mocked sellout closure, and current-demo trade filtering across reset and a fresh tab. No live transaction was submitted.
+
+### Gradual price peak and terminal controls · 2026-12-03
+
+The user replaced the 10× hard cap with a soft target. Synthetic buys taper as prices climb and elevated prices attract less simulated buying after the first near-peak. Quotes use the original reserve curve with the existing balance and inventory checks. Ten seeded bullish runs peaked between 9.57× and 9.85× launch price over ten simulated minutes.
+
+The chart uses device pixel density, narrower candles, labeled time and SOL price axes, pointer-centered wheel zoom, zoom buttons and drag panning. Positions and reference portfolio P&L show signed percentages with gain and loss colors. Buy and Sell use keyboard-accessible tabs. The Sell tab offers 25%, 50%, 75% and 100% presets and accepts custom percentages to two decimal places.
+
+`npm run typecheck`, `npm test` (59 passed in 13 files), and `npm run build` passed. Vite retains its existing bundle size warning. Isolated Chrome at 2× density verified the canvas resolution, thin bars, axis labels, wheel zoom in both directions, interval changes, drag panning, green/red P&L, tab keyboard navigation, and a 37.25% sell quote. It also verified the 100% preset with mocked settlement and reset. The funded dashboard check remains open.

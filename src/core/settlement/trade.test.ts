@@ -6,7 +6,7 @@ import {
 } from '@solana/kit'
 import { expect, test, vi } from 'vitest'
 import { DEVNET_GENESIS_HASH, type DevnetRpc } from '../blockchain/network'
-import { INITIAL_RESERVES, quoteCurve } from '../market/curve'
+import { INITIAL_RESERVES, priceInSol, quoteCurve } from '../market/curve'
 import { marketKey, sessionMarkets } from '../market/runtime'
 import { validateTradeFunds } from './accounts'
 import { prepareTrade, settleTrade, settlementInstructions, tradeAccounts, type PreparedTrade } from './trade'
@@ -191,12 +191,17 @@ test('stale sell holdings, expired quotes, and insufficient funds never reach br
   expect(service.sendTransaction).not.toHaveBeenCalled()
 })
 
-test('a buy that would cross the price cap fails during quote review', async () => {
+test('custom sells use the verified token balance and real buys can cross the synthetic target', async () => {
   const service = await fixture()
   const key = sessionMarkets.register(service.account.owner, service.token.mint)
   const nearCap = quoteCurve(INITIAL_RESERVES, 'buy', 6_480_000_000n)
   sessionMarkets.applySettled(key, nearCap, signature('1'.repeat(64)))
-  await expect(service.review('buy')).rejects.toThrow('10× launch price cap')
+  const aboveTarget = await service.review('buy')
+  expect(aboveTarget.quote.solAmount).toBe(10_000_000n)
+  expect(priceInSol(aboveTarget.quote.after)).toBeGreaterThan(priceInSol(INITIAL_RESERVES) * 10)
   expect(sessionMarkets.read(key)).toBe(nearCap.after)
+  service.balances.treasurySol = 8_000_000_000n
+  const sell = await prepareTrade(service.rpc, service.account, service.token, { direction: 'sell', percent: '37.25' })
+  expect(sell.quote.tokenAmount).toBe(18_625_000_000_000n)
   expect(service.sendTransaction).not.toHaveBeenCalled()
 })
