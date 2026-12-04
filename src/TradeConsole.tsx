@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import type { Address } from '@solana/kit'
 import { CompactNumber } from './CompactNumber'
 import { MarketPreview } from './MarketPreview'
 import { assertDevnet, devnetExplorer, devnetRpc, WalletError } from './core/blockchain/network'
@@ -18,8 +19,19 @@ const BUY_PRESETS = ['0.01', '0.02', '0.05']
 const SELL_PRESETS = ['25', '50', '75', '100']
 const tradeSides = ['buy', 'sell'] as const
 
+function tabDestination(key: string, index: number, count: number) {
+  switch (key) {
+    case 'ArrowLeft': return (index + count - 1) % count
+    case 'ArrowRight': return (index + 1) % count
+    case 'Home': return 0
+    case 'End': return count - 1
+  }
+}
+
 interface Props {
   token?: DeploymentReceipt
+  tokens: readonly DeploymentReceipt[]
+  onSelect: (mint: Address) => void
   positions: ReactNode
   account: LocalAccount
   requireCurrent: () => void
@@ -28,11 +40,26 @@ interface Props {
   onSettled: (receipt: TradeReceipt, tokens: bigint) => void
 }
 
-export function TradeConsole({ token, account, requireCurrent, refreshWallet, onBusy, onSettled, positions }: Props) {
+export function TradeConsole({ token, tokens, onSelect, account, requireCurrent, refreshWallet, onBusy, onSettled, positions }: Props) {
   const [lockedToken, setLockedToken] = useState<DeploymentReceipt>()
   const selected = lockedToken ?? token
+  const groupId = useId()
+  const tabList = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const strip = tabList.current
+    const activeTab = strip?.querySelector('[aria-selected="true"]')
+    if (!strip || !activeTab) return
+    const bounds = strip.getBoundingClientRect()
+    const tab = activeTab.getBoundingClientRect()
+    if (tab.left < bounds.left) strip.scrollLeft += tab.left - bounds.left
+    if (tab.right > bounds.right) strip.scrollLeft += tab.right - bounds.right
+  }, [selected?.mint])
+
   if (!selected) return positions
   const busy = lockedToken !== undefined
+  const chartTokens = tokens.some(item => item.mint === selected.mint) ? tokens : [selected, ...tokens]
+  const tabId = (mint: Address) => `${groupId}-tab-${mint}`
+  const panelId = (mint: Address) => `${groupId}-chart-${mint}`
 
   function setBusy(active: boolean) {
     setLockedToken(active ? selected : undefined)
@@ -40,21 +67,46 @@ export function TradeConsole({ token, account, requireCurrent, refreshWallet, on
   }
 
   return (
-    <section className="panel token-panel" aria-labelledby="selected-token-title">
+    <section className="panel token-panel" aria-label="Token workspace">
       <header className="token-header">
-        <h3 id="selected-token-title">{selected.name} <span className="token-ticker">{selected.ticker}</span></h3>
+        <div className="token-tabs" ref={tabList} role="tablist" aria-label="Deployed tokens">
+          {chartTokens.map((item, index) => {
+            const isSelected = selected.mint === item.mint
+            return (
+              <button type="button" role="tab" key={item.mint} id={tabId(item.mint)}
+                aria-controls={panelId(item.mint)} aria-selected={isSelected} tabIndex={isSelected ? 0 : -1}
+                disabled={busy} onClick={() => onSelect(item.mint)}
+                onKeyDown={event => {
+                  const next = tabDestination(event.key, index, chartTokens.length)
+                  if (next === undefined) return
+                  event.preventDefault()
+                  onSelect(chartTokens[next].mint)
+                  tabList.current?.querySelectorAll('button')[next]?.focus({ preventScroll: true })
+                }}>
+                <span className="token-tab-name" title={item.name}>{item.name}</span>
+                <span className="token-ticker">{item.ticker}</span>
+              </button>
+            )
+          })}
+        </div>
         <a href={devnetExplorer('address', selected.mint)} target="_blank" rel="noreferrer">Mint address</a>
       </header>
-      <MarketPreview market={marketKey(account.owner, selected.mint)} ticker={selected.ticker}>
-        <div className="trade-rail panel-stack">
-          <section className="trade-ticket" aria-labelledby="trade-title">
-            <h4 id="trade-title">Trade</h4>
-            <TradePanel key={selected.mint} token={selected} account={account} requireCurrent={requireCurrent} refreshWallet={refreshWallet}
-              busy={busy} setBusy={setBusy} onSettled={onSettled} />
-          </section>
-          {positions}
+      {chartTokens.map(item => (
+        <div key={item.mint} role="tabpanel" id={panelId(item.mint)} aria-labelledby={tabId(item.mint)} hidden={item.mint !== selected.mint}>
+          {item.mint === selected.mint && (
+            <MarketPreview market={marketKey(account.owner, item.mint)} ticker={item.ticker}>
+              <div className="trade-rail panel-stack">
+                <section className="trade-ticket" aria-labelledby="trade-title">
+                  <h4 id="trade-title">Trade</h4>
+                  <TradePanel token={item} account={account} requireCurrent={requireCurrent} refreshWallet={refreshWallet}
+                    busy={busy} setBusy={setBusy} onSettled={onSettled} />
+                </section>
+                {positions}
+              </div>
+            </MarketPreview>
+          )}
         </div>
-      </MarketPreview>
+      ))}
     </section>
   )
 }
@@ -188,12 +240,11 @@ function TradePanel({ token, account, requireCurrent, refreshWallet, busy, setBu
             ref={element => { tabRefs.current[side] = element ?? undefined }}
             aria-selected={direction === side} tabIndex={direction === side ? 0 : -1} disabled={busy || blocked || !!prepared}
             onClick={() => setDirection(side)} onKeyDown={event => {
-              const next = event.key === 'Home' ? 'buy' : event.key === 'End' ? 'sell'
-                : ['ArrowLeft', 'ArrowRight'].includes(event.key) ? side === 'buy' ? 'sell' : 'buy' : undefined
-              if (!next) return
+              const next = tabDestination(event.key, tradeSides.indexOf(side), tradeSides.length)
+              if (next === undefined) return
               event.preventDefault()
-              setDirection(next)
-              tabRefs.current[next]?.focus()
+              setDirection(tradeSides[next])
+              tabRefs.current[tradeSides[next]]?.focus()
             }}>{side === 'buy' ? 'Buy' : 'Sell'}</button>
         ))}
       </div>

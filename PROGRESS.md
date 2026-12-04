@@ -239,3 +239,9 @@ SOLY now uses monospace type, blue and dark pink gradient accents, a sidebar bet
 Holdings gives the chart the wider column and places Positions below Trade. The selected position has a brighter card. The scrollable market tape uses green buys, red sells, and generated participant aliases. Confirmed trades remain a separate list. Settings explains the devnet environment and generated data. Wallet retains network-specific funding instructions.
 
 `npm run typecheck`, `npm test` (63 tests in 14 files), and `npm run build` passed. Vite retains its existing chunk-size warning. Isolated Chrome verified the aligned feed bottoms, the negative growth style, loading all 83 test activity items in batches while preserving the scroll position, the wider chart, the highlighted position, and both trade colors. Responsive checks covered widths of 1440, 390 and 320 pixels. Mocked deployment, trades and reset passed without broadcasting a transaction.
+
+### Token tabs and wallet activity · 2026-12-03
+
+Holdings has a tab strip for active deployed tokens. Tabs, Positions, the selected chart, and the trade ticket share the same selection. Graduated tokens show **Bond graduated** above their chart. The wallet uses a white inline Solana mark and a scrollable confirmed activity list with signed SOL changes, fees, and Explorer links. Monitor uses flatter rows and lighter text weights. The SOLY wordmark uses the dashboard's monospace font.
+
+`npm run typecheck`, `npm test` (63 tests in 14 files), and `npm run build` passed. The existing chunk-size warning remains. Isolated Chrome verified pointer and arrow-key tab switching, synchronized Positions, removal of a tab after full settlement, the graduation badge at 100%, the white Wallet mark, and scrolling through 16 fixture wallet entries. Desktop and mobile layouts and the local production preview rendered. Deployment, settlement and reset used mocked data, with no transactions broadcast.

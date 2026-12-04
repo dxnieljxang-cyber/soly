@@ -82,8 +82,8 @@ Reset clears the tab’s positions, deployment list and visible confirmed trades
 ## SOLY dashboard
 
 - **Monitor** opens after Phantom sign-in. The feeds show the latest entries at the bottom. Scroll up to load older entries from this session or use **Jump to latest**. Choose **Deploy** on a trend to use the adjacent deployment pane. Expand a current-demo token under **Deployment receipts** for its Explorer links.
-- **Holdings** lists positions below Trade. Select one to see its candlestick chart, graduation, and market tape. The **Buy** tab shows available SOL and the **Sell** tab shows available tokens. The tape uses generated participant aliases. Your settled trades appear under **Confirmed trades**.
-- **Settings** explains the devnet environment and demo data. It contains creator allocation, Monitor preferences, developer funding and demo reset. Use **Wallet** in the header for deposit instructions, withdrawals, confirmed SOL activity, and disconnect.
+- **Holdings** lets you switch tokens using the tabs above the chart or the Positions list. Use the arrow keys to switch between focused token tabs. **Bond graduated** appears above the selected token's chart after graduation. The **Buy** tab shows available SOL and the **Sell** tab shows available tokens. The tape uses generated participant aliases. Your settled trades appear under **Confirmed trades**.
+- **Settings** explains the devnet environment and demo data. It contains creator allocation, Monitor preferences, developer funding and demo reset. Use **Wallet** in the header for deposit instructions, withdrawals, the scrollable confirmed activity list, and disconnect.
 
 The workspace keeps quotes, drafts, and market activity in the same browser session while you navigate. Each trade quote still expires after 30 seconds.
 

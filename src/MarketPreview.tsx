@@ -26,7 +26,10 @@ export function MarketPreview({ market, ticker, children }: { market: string; ti
   return (
     <div className="trade-grid">
       <section className="market-panel" aria-labelledby="market-preview-title">
-        <h4 id="market-preview-title">Price chart</h4>
+        <header className="chart-heading">
+          <h4 id="market-preview-title">Price chart</h4>
+          {snapshot?.graduatedAt != null && <span className="bond-status" role="status">Bond graduated</span>}
+        </header>
         {snapshot ? <PriceChart key={market} candles={snapshot.candles} /> : <p>Waiting for market data.</p>}
       </section>
       {children}
@@ -71,8 +74,7 @@ function MarketDetails({ market, ticker, snapshot }: { market: string; ticker: s
         <div><dt>Virtual reserves</dt><dd><CompactNumber value={formatSol(snapshot.reserves.sol)} /> SOL · <CompactNumber value={formatTokens(snapshot.reserves.tokens)} /> {ticker}</dd></div>
       </dl>
       <p><label className="graduation">Graduation <progress value={progress} max={100} /> {progress.toFixed(2)}%</label></p>
-      {snapshot.graduatedAt !== null && <>
-        <p role="status">Graduated</p>
+      {snapshot.graduatedAt !== null && (
         <details>
           <summary>Token details</summary>
           <fieldset disabled>
@@ -85,7 +87,7 @@ function MarketDetails({ market, ticker, snapshot }: { market: string; ticker: s
             <button type="button">Save</button>
           </fieldset>
         </details>
-      </>}
+      )}
     </section>
   )
 }

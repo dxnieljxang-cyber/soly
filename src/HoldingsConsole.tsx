@@ -162,7 +162,7 @@ export function HoldingsConsole({ account, tokens, executionSol, requireCurrent,
           </details>
           {(realized === null || unrealized === null) && <p>Reference P&amp;L requires live balances that agree with Soly’s saved allocations and trades.</p>}
         </section>
-        <TradeConsole token={selected} account={account} requireCurrent={requireCurrent}
+        <TradeConsole token={selected} tokens={active.map(position => position.token)} onSelect={setSelectedMint} account={account} requireCurrent={requireCurrent}
           refreshWallet={refreshWallet} onBusy={tradeBusyChanged} onSettled={settled} positions={
           <section className="panel positions-panel" aria-labelledby="positions-title">
             <h3 id="positions-title">Positions</h3>

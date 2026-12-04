@@ -395,7 +395,9 @@ function AccountWallets({
       event.currentTarget.querySelector('summary')?.focus()
     }}>
       <summary>
-        <img className="wallet-solana" src={`${import.meta.env.BASE_URL}solana-mark.svg`} width="18" height="18" alt="" />
+        <svg className="wallet-solana" width="16" height="16" viewBox="0 0 32 27" aria-hidden="true">
+          <path fill="#fff" d="M6 1h25l-5 5H1zm-5 10h25l5 5H6zm5 10h25l-5 5H1z" />
+        </svg>
         <span className="wallet-label">Wallet</span><span className="wallet-balance">{balances ? <><CompactNumber value={formatSol(balances.execution)} /> SOL</> : 'Balance unavailable'}</span>
       </summary>
       <section className="wallet-sheet" aria-labelledby="wallet-title">
@@ -416,16 +418,28 @@ function AccountWallets({
         </form>
         {notice && <p role="status">{notice}</p>}
         {signature && <p><a href={devnetExplorer('tx', signature)} target="_blank" rel="noreferrer">View withdrawal on devnet Explorer</a></p>}
-        <h3>Confirmed wallet activity</h3>
+        <h3 id="wallet-activity-title">Confirmed activity</h3>
         {historyError && <p role="status">{historyError}</p>}
-        {history.length === 0 ? <p>No confirmed SOL balance changes loaded.</p> : (
-          <ul>{history.map(record => (
-            <li key={recordKey(record)}>
-              {record.wallet === executionAddress ? 'Execution' : 'Treasury'} · <CompactNumber value={formatSol(BigInt(record.change))} /> SOL net
-              {record.fee !== '0' && <> · <CompactNumber value={formatSol(BigInt(record.fee))} /> SOL network fee included</>}
-              {' · '}<a href={devnetExplorer('tx', record.signature)} target="_blank" rel="noreferrer">View transaction</a>
-            </li>
-          ))}</ul>
+        {history.length === 0 ? <p>No confirmed activity.</p> : (
+          <div className="wallet-activity" role="region" tabIndex={0} aria-labelledby="wallet-activity-title">
+            <ul>{history.map(record => {
+              const change = BigInt(record.change)
+              const label = record.wallet === executionAddress ? 'Execution' : 'Treasury'
+              return (
+                <li key={recordKey(record)}>
+                  <span>{label}</span>
+                  <span className="wallet-activity-amount">
+                    <span className={change > 0n ? 'pnl-positive' : change < 0n ? 'pnl-negative' : undefined}>
+                      {change > 0n ? '+' : ''}<CompactNumber value={formatSol(change)} /> SOL
+                    </span>
+                    {record.fee !== '0' && <small>Fee <CompactNumber value={formatSol(BigInt(record.fee))} /> SOL</small>}
+                  </span>
+                  <a href={devnetExplorer('tx', record.signature)} target="_blank" rel="noreferrer"
+                    aria-label={`View ${label.toLowerCase()} transaction on Explorer`}>Explorer</a>
+                </li>
+              )
+            })}</ul>
+          </div>
         )}
       </section>
     </details>
