@@ -134,14 +134,19 @@ export function HoldingsConsole({ account, tokens, deployments, executionSol, re
             <div><dt>Available devnet SOL</dt><dd>{sol(executionSol)}</dd></div>
             <div><dt>Estimated token value</dt><dd>{sol(tokenValue)}</dd></div>
             <div><dt>Combined reference portfolio value</dt><dd>{sol(totalValue)}</dd></div>
-            <div><dt>Reference cost basis</dt><dd>{sol(basis)}</dd></div>
             <div><dt>Reference realized P&amp;L</dt><dd>{sol(realized)}</dd></div>
             <div><dt>Reference unrealized P&amp;L</dt><dd>{sol(unrealized)}</dd></div>
             <div><dt>Actual net SOL from confirmed trades in this demo</dt><dd>{sol(cashFlow)}</dd></div>
-            <div><dt>Active positions</dt><dd>{active.length}</dd></div>
-            <div><dt>Graduated active positions</dt><dd>{active.filter(position => position.graduated).length}</dd></div>
           </dl>
-          <p>Reference values use simulated prices and the launch value of creator tokens. The actual trade total includes network fees.</p>
+          <details>
+            <summary>Portfolio details</summary>
+            <dl className="metric-grid">
+              <div><dt>Reference cost basis</dt><dd>{sol(basis)}</dd></div>
+              <div><dt>Active positions</dt><dd>{active.length}</dd></div>
+              <div><dt>Graduated active positions</dt><dd>{active.filter(position => position.graduated).length}</dd></div>
+            </dl>
+            <p>Reference values use simulated prices and the launch value of creator tokens. The actual trade total includes network fees.</p>
+          </details>
           {(realized === null || unrealized === null) && <p>Reference P&amp;L requires live balances that agree with Soly’s saved allocations and trades.</p>}
         </section>
         <div className="holdings-grid">
@@ -154,7 +159,11 @@ export function HoldingsConsole({ account, tokens, deployments, executionSol, re
                 <button type="button" aria-pressed={token.mint === selected?.mint} disabled={tradeBusy} onClick={() => setSelectedMint(token.mint)}>
                   {token.name} ({token.ticker})
                 </button>
-                <p>{formatTokens(amount!)} tokens · {sol(performance.value)} est.</p>
+                <dl className="position-stats">
+                  <dt>Tokens</dt><dd>{formatTokens(amount!)}</dd>
+                  <dt>Est. value</dt><dd>{sol(performance.value)}</dd>
+                  <dt>Open P&amp;L</dt><dd>{sol(performance.unrealized)}</dd>
+                </dl>
               </li>
             ))}</ul>}
             <p>Positions at or below a simulated $0.01 are archived using a fixed ${REFERENCE_USD_PER_SOL} per SOL reference rate.</p>

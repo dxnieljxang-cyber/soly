@@ -1,4 +1,4 @@
-import { useState, useSyncExternalStore } from 'react'
+import { useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import {
   DEFAULT_TREND_FILTERS, filterTrends, growthPercent, type TrendFilters, type TrendMonitorRuntime, type TrendSelection,
 } from './core/trends/monitor'
@@ -7,6 +7,53 @@ const dateTime = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeS
 const clockTime = new Intl.DateTimeFormat(undefined, { timeStyle: 'medium' })
 const countFormat = new Intl.NumberFormat('en-US')
 const optionalNumber = (value: string) => value === '' ? null : Number(value)
+
+function UpwardFeed({ label, children }: { label: string; children: ReactNode }) {
+  const viewport = useRef<HTMLDivElement>(null)
+  const followLatest = useRef(true)
+  const [showJump, setShowJump] = useState(false)
+
+  useLayoutEffect(() => {
+    const feed = viewport.current
+    if (!feed) return
+    const keepLatest = () => {
+      if (followLatest.current && feed.clientHeight > 0) feed.scrollTop = feed.scrollHeight
+    }
+    keepLatest()
+    const resize = new ResizeObserver(keepLatest)
+    resize.observe(feed)
+    return () => resize.disconnect()
+  }, [])
+
+  useLayoutEffect(() => {
+    const feed = viewport.current
+    if (!feed || feed.clientHeight === 0) return
+    if (feed.scrollHeight <= feed.clientHeight) {
+      followLatest.current = true
+      setShowJump(false)
+    }
+    if (followLatest.current) feed.scrollTop = feed.scrollHeight
+  }, [children])
+
+  return <div className="feed-frame">
+    <div className="feed-viewport" ref={viewport} tabIndex={0} role="region" aria-label={label} onScroll={event => {
+      const feed = event.currentTarget
+      if (feed.clientHeight === 0) return
+      followLatest.current = feed.scrollHeight - feed.clientHeight - feed.scrollTop <= 24
+      setShowJump(!followLatest.current)
+    }}>
+      {children}
+    </div>
+    {showJump && <button type="button" className="feed-latest" onClick={() => {
+      const feed = viewport.current
+      if (!feed) return
+      followLatest.current = true
+      feed.scrollTop = feed.scrollHeight
+      feed.focus({ preventScroll: true })
+      setShowJump(false)
+    }}>Jump to latest</button>}
+  </div>
+}
 
 interface FilterProps {
   filters: TrendFilters
@@ -50,9 +97,9 @@ export function TrendMonitor({ monitor, filters, setFilters, onDeploy, deploymen
   }
 
   return (
-    <section className="panel" aria-labelledby="monitor-title">
+    <section className="panel monitor-channel" aria-labelledby="monitor-title">
       <h2 id="monitor-title">Monitor</h2>
-      <p>Sample Twitter trends · Simulated tweet counts</p>
+      <p>Simulated Twitter trends</p>
       <TrendFilterFields filters={filters} setFilters={setFilters} />
       <p className="monitor-tools">
         <button type="button" onClick={() => monitor.setMonitoring(!snapshot.monitoring)}>
@@ -63,17 +110,19 @@ export function TrendMonitor({ monitor, filters, setFilters, onDeploy, deploymen
           {trends.map(trend => <option key={trend.id} value={trend.id}>{trend.title}</option>)}
         </select></label>
       </p>
-      <p>{trends.length} of {snapshot.trends.length} trends</p>
-      {trends.length === 0 ? <p>No trends match these filters.</p> : <ul className="trend-list">{trends.map(trend => (
-        <li className="trend-row" key={trend.id} id={`trend-${trend.id}`}>
-          <h3>{trend.title}</h3>
-          <button type="button" aria-label={`Deploy from ${trend.title}`} disabled={deploymentBusy} onClick={() => onDeploy(trend)}>Deploy</button>
-          <p><time dateTime={new Date(trend.timestamp).toISOString()}>{dateTime.format(trend.timestamp)}</time>
-            {' · '}{countFormat.format(trend.tweetCount)} tweets · {growthPercent(trend).toFixed(1)}% growth</p>
-          <p>{trend.hashtags.join(' ')}</p>
-          <p>Keyword counts · {Object.entries(trend.keywords).map(([keyword, count]) => `${keyword} ${countFormat.format(count)}`).join(' · ')}</p>
-        </li>
-      ))}</ul>}
+      <p className="feed-count">{trends.length} of {snapshot.trends.length} trends</p>
+      <UpwardFeed label="Trends feed">
+        {trends.length === 0 ? <p>No trends match these filters.</p> : <ol className="trend-list">{[...trends].reverse().map(trend => (
+          <li className="trend-row" key={trend.id} id={`trend-${trend.id}`}>
+            <h3>{trend.title}</h3>
+            <button type="button" aria-label={`Deploy from ${trend.title}`} disabled={deploymentBusy} onClick={() => onDeploy(trend)}>Deploy</button>
+            <p><time dateTime={new Date(trend.timestamp).toISOString()}>{dateTime.format(trend.timestamp)}</time>
+              {' · '}{countFormat.format(trend.tweetCount)} tweets · {growthPercent(trend).toFixed(1)}% growth</p>
+            <p>{trend.hashtags.join(' ')}</p>
+            <p>Keyword counts · {Object.entries(trend.keywords).map(([keyword, count]) => `${keyword} ${countFormat.format(count)}`).join(' · ')}</p>
+          </li>
+        ))}</ol>}
+      </UpwardFeed>
     </section>
   )
 }
@@ -81,14 +130,17 @@ export function TrendMonitor({ monitor, filters, setFilters, onDeploy, deploymen
 export function TrendActivity({ monitor }: { monitor: TrendMonitorRuntime }) {
   const snapshot = useSyncExternalStore(monitor.subscribe, monitor.snapshot, monitor.snapshot)
   return (
-    <section className="panel" aria-labelledby="monitor-activity-title">
+    <section className="panel monitor-activity" aria-labelledby="monitor-activity-title">
       <h2 id="monitor-activity-title">Activity feed</h2>
-      <ul>{snapshot.activity.slice(0, 8).map(item => (
-        <li key={item.id}>
-          <time dateTime={new Date(item.time).toISOString()}>{clockTime.format(item.time)}</time>
-          {' · '}{item.source === 'monitor' ? 'Monitor' : 'Deployment'} · {item.message}
-        </li>
-      ))}</ul>
+      <UpwardFeed label="Monitor activity">
+        <ol className="activity-list">{[...snapshot.activity].reverse().map(item => (
+          <li key={item.id}>
+            <div><strong>{item.source === 'monitor' ? 'Monitor' : 'Deployment'}</strong>{' · '}
+              <time dateTime={new Date(item.time).toISOString()}>{clockTime.format(item.time)}</time></div>
+            <p>{item.message}</p>
+          </li>
+        ))}</ol>
+      </UpwardFeed>
     </section>
   )
 }

@@ -55,7 +55,7 @@ export function createTrendMonitor(fixtures: readonly TrendFixture[] = trendFixt
       asOf, monitoring,
       trends: fixtures.map(({ minutesAgo, ...trend }) => ({ ...trend, timestamp: asOf - minutesAgo * MINUTE }))
         .sort((left, right) => right.timestamp - left.timestamp),
-      activity: [{ id: ++sequence, time: asOf, source: 'monitor', message: `Preloaded ${fixtures.length} sample trends.` }],
+      activity: [{ id: ++sequence, time: asOf, source: 'monitor', message: `Loaded ${fixtures.length} monitored trends.` }],
     }
   }
   let state = initialSnapshot(monitoring)
@@ -88,7 +88,6 @@ export function createTrendMonitor(fixtures: readonly TrendFixture[] = trendFixt
         update({ ...state, asOf })
         return
       }
-      let added = 0
       const trends = state.trends.map(trend => {
         const increase = Math.max(1, Math.floor(trend.tweetCount * (0.002 + random() * 0.006)))
         const tweetCount = trend.tweetCount + increase
@@ -96,12 +95,11 @@ export function createTrendMonitor(fixtures: readonly TrendFixture[] = trendFixt
         const keywords = Object.fromEntries(Object.entries(seed.keywords).map(([keyword, count]) => [
           keyword, Math.min(tweetCount, Math.round(count * tweetCount / Math.max(1, seed.tweetCount))),
         ]))
-        added += increase
         return { ...trend, tweetCount, keywords }
       })
       update({
         ...state, asOf, trends,
-        activity: activity('monitor', `Updated ${trends.length} sample trends (+${added.toLocaleString('en-US')} tweets).`, asOf),
+        activity: activity('monitor', `Updated ${trends.length} monitored trends`, asOf),
       })
     },
     logDeployment(message: string) {

@@ -75,12 +75,12 @@ The editable dataset is in [fixture.ts](src/core/trends/fixture.ts). Soly anchor
 2. In **Trade on devnet**, choose a demo token you want to exit. Select **Sell** and **100% (sell all)**, then review the payout and fee. The treasury needs enough devnet SOL to cover the quoted payout. Confirm once and wait for finalization. The position should disappear while its **Confirmed trades** entry and public transaction link remain.
 3. To save your current filters and start/stop choice, click **Save Monitor preferences** under **Settings**. Click **Reset demo**, then **Confirm demo reset**. Check that **Holdings** has zero active positions and that both wallet balances, settings, confirmed trades and deployment receipts remain available.
 
-Reset starts a fresh demo in the current page. Reloading the page can reopen positions backed by existing on-chain balances. The one-cent archive threshold uses a fixed reference rate of $100 per SOL for the classroom simulation.
+Reset clears the tab’s active positions and deployment list. Closing the Soly tab and opening a new one starts an empty demo. Refreshing the same tab keeps its active deployment list and restarts the simulations. Browser session restore can bring back the original tab. Wallets, balances, preferences and confirmed records persist. The one-cent archive threshold uses a fixed reference rate of $100 per SOL for the classroom simulation.
 
 ## Phase 8 dashboard
 
-- **Monitor** opens after Phantom sign-in. Choose **Deploy** on a trend to use the adjacent deployment pane. Expand a token under **Deployment receipts** for the Explorer links.
-- **Holdings** shows the portfolio above the position list and selected token. Select a position to see its chart, simulated graduation, and trade controls. Graduated tokens show a read-only metadata preview.
+- **Monitor** opens after Phantom sign-in. The feeds show the latest entries at the bottom. Scroll up for earlier entries or use **Jump to latest**. Choose **Deploy** on a trend to use the adjacent deployment pane. Expand a current-demo token under **Deployment receipts** for its Explorer links.
+- **Holdings** shows a numeric position list with value and open P&L. Choose a position to see its chart, simulated graduation, and trade controls. Graduated tokens show a read-only metadata preview.
 - **Settings** contains the creator allocation, Monitor preferences, developer funding details, and demo reset. Use **Wallet** in the header for deposit instructions, withdrawals, confirmed SOL activity, and disconnect.
 
 The workspace keeps quotes, drafts, and market activity in the same browser session while you navigate. Each trade quote still expires after 30 seconds.

@@ -187,3 +187,11 @@ Dashboard navigation keeps the workspace mounted, including selections, drafts, 
 | Headless Chrome at `http://127.0.0.1:5173/soly/` | Visually inspected desktop and mobile layouts and verified the sidebar, global Wallet, Phantom gating, shared preferences, deployment draft and quote, selected token and continuing markets across navigation. Tested the disabled graduated metadata preview, mocked sell-all across views, reset and retained records. No transaction was broadcast. |
 
 Manual testing with the funded Phantom account remains open for the dashboard, including the Phase 7 live sale and reset. Phase 9 visual styling and hosting are deferred.
+
+### Demo lifetime and dashboard layout · 2026-12-03
+
+The current demo is scoped to the tab and Phantom account. Manual reset clears its deployment list, positions, markets and Monitor activity. A fresh tab opens an empty demo. Reloading the same tab keeps its deployment list, and a browser-restored tab can resume the original session. Confirmed receipts, transactions, wallets, preferences and on-chain balances are preserved.
+
+Monitor now opens its trend and activity feeds at the newest entries at the bottom. Scroll up to read older entries or use **Jump to latest**. New activity records say **Updated 13 monitored trends** for the current dataset. Holdings uses a compact numeric list with estimated value and open P&L, beside a single chart for the selected token.
+
+`npm run typecheck`, `npm test` (52 passed in 13 files), and `npm run build` passed. Vite retains its existing bundle size warning. Isolated Chrome verified exact activity text, scroll anchoring while reading older entries, one chart when switching between two positions, reset hiding receipts while retaining the records, a mocked deployment, same-tab refresh, and an actual tab close followed by a fresh tab with the same wallet. No transaction was broadcast. The funded dashboard check remains open.

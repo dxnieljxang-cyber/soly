@@ -11,7 +11,7 @@ test('preloads all fixture trends in recency order with usable paired suggestion
   expect(trends.map(trend => trend.id)).toEqual(trendFixtures.map(trend => trend.id))
   expect(trends[0].timestamp).toBe(NOW)
   expect(trends.at(-1)?.timestamp).toBe(NOW - 2_992 * 60_000)
-  expect(activity[0].message).toBe('Preloaded 13 sample trends.')
+  expect(activity[0].message).toBe('Loaded 13 monitored trends.')
   expect(trends.find(trend => trend.id === 'amlo')).toMatchObject({
     title: 'AMLO ¡Ahí están las masacres!, je, je',
     suggestions: [{ name: 'AMLO Masacres', ticker: 'AMLO' }],
@@ -49,7 +49,7 @@ test('ticks update totals and keyword counts without creating or retimestamping 
   expect(updated.trends.map(trend => [trend.id, trend.timestamp])).toEqual(original.map(trend => [trend.id, trend.timestamp]))
   expect(updated.trends[0]).toMatchObject({ tweetCount: 8643, baselineTweetCount: 4000, keywords: { clav: 6396 } })
   expect(growthPercent(updated.trends[0])).toBeCloseTo(116.075)
-  expect(updated.activity[0].message).toMatch(/^Updated 13 sample trends/)
+  expect(updated.activity[0].message).toBe('Updated 13 monitored trends')
   for (const trend of updated.trends) {
     expect(Object.values(trend.keywords).every(count => count <= trend.tweetCount)).toBe(true)
   }
@@ -87,6 +87,6 @@ test('reset restores fixture counts and recency, clears activity, and preserves 
   monitor.reset()
   const { trends, activity, monitoring } = monitor.snapshot()
   expect(trends[0]).toMatchObject({ timestamp: time, tweetCount: trendFixtures[0].tweetCount })
-  expect(activity.map(item => item.message)).toEqual(['Preloaded 13 sample trends.'])
+  expect(activity.map(item => item.message)).toEqual(['Loaded 13 monitored trends.'])
   expect(monitoring).toBe(false)
 })
