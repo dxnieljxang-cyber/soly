@@ -281,3 +281,9 @@ Source `e700008` was pushed to `codex/phase-9` and its verified static build `c1
 Activity checks for confirmed devnet wallet balance changes on entry and every 15 seconds while visible. A temporary lookup failure no longer discards confirmed movements from other successful lookups. Reset defaults the wallet feed to **Since reset** in the current tab and Phantom account. **All saved** still displays earlier confirmed records.
 
 `npm run typecheck`, `npm test` (65 tests in 14 files), and `npm run build` passed. The existing Vite chunk-size warning remains. Isolated Chrome with mocked devnet RPC verified new deposits on Activity entry, automatic refresh, reset filtering, **All saved**, and a deposit arriving after reset. Reloading and signing in again in the same tab preserved the reset cutoff. No browser errors or live transactions occurred.
+
+### Market startup during balance lookup failures · 2026-12-04
+
+Markets now start from the current demo's verified deployment receipts. A stalled devnet holdings lookup previously left both the chart and market tape waiting. Holdings still reports unavailable balances, and real trades still require successful devnet balance checks. Reset clears active charts and markets.
+
+`npm run typecheck`, `npm test` (65 tests in 14 files), and `npm run build` passed. The existing Vite chunk-size warning remains. An isolated Chrome check reproduced the stall before the fix. After the fix, mocked devnet balance failures left the chart drawing candles and the tape updating. The check also verified navigation, the 5-second chart, quote rejection during the outage, balance recovery, and reset. No browser errors or live transactions occurred. Publishing remains paused.

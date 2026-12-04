@@ -61,7 +61,6 @@ export function HoldingsConsole({ account, tokens, trades, historyLoaded, execut
     return readExecutionHoldings(devnetRpc, account.execution.signer.address, tokens).then(balances => {
       if (stale()) return
       requireCurrent()
-      for (const mint of balances.keys()) sessionMarkets.register(owner, mint)
       setAmounts(balances)
       setBalanceError('')
     }).catch(error => {
@@ -78,7 +77,10 @@ export function HoldingsConsole({ account, tokens, trades, historyLoaded, execut
   }
 
   useEffect(() => {
-    const off = tokens.map(token => sessionMarkets.subscribe(marketKey(owner, token.mint), () => setMarketUpdate(value => value + 1)))
+    const off = tokens.map(token => {
+      const key = sessionMarkets.register(owner, token.mint)
+      return sessionMarkets.subscribe(key, () => setMarketUpdate(value => value + 1))
+    })
     void refreshHoldings()
     const interval = window.setInterval(() => void refreshHoldings(), 15_000)
     return () => {
@@ -151,7 +153,7 @@ export function HoldingsConsole({ account, tokens, trades, historyLoaded, execut
             <h3 id="positions-title">Positions</h3>
             {balanceError && <p role="status">{balanceError}</p>}
             {tokens.length > 0 && <p><button type="button" disabled={tradeBusy} onClick={() => void refreshHoldings()}>Refresh holdings balances</button></p>}
-            {active.length === 0 ? <p>No active positions.</p> : <ul className="positions">{active.map(({ token, amount, performance }) => (
+            {active.length === 0 ? <p>No active positions. Deploy a token from Monitor to start its market.</p> : <ul className="positions">{active.map(({ token, amount, performance }) => (
               <li key={token.mint} data-selected={token.mint === selected?.mint}>
                 <button type="button" aria-pressed={token.mint === selected?.mint} disabled={tradeBusy} onClick={() => setSelectedMint(token.mint)}>
                   {token.name} ({token.ticker})
