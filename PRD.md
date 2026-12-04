@@ -1,6 +1,6 @@
 # Soly — MVP Product Requirements Document
 
-Version 1.5 | Classroom prototype | Backend-first implementation
+Version 1.6 | Classroom prototype | Backend-first implementation
 
 ## 1. Objective and scope
 Soly is a browser-based Solana devnet token deployment and asset management prototype. Demonstrate discovery of a synthetic Twitter trend, assisted deployment of a real SPL token, a dynamic simulated market, and real devnet asset exchanges at simulated prices. The MVP supports Level 1 (assisted deployment) only. Prioritize a reliable demonstration over production readiness.
@@ -48,7 +48,7 @@ Soly is a browser-based Solana devnet token deployment and asset management prot
 - Post-graduation edit dropdown is visual-only: image, description, X/Twitter, Telegram, website and save control. No image processing, persistent edits or metadata update transactions.
 
 ## 8. Dashboard and settings
-- Persistent left sidebar inspired by Discord/Notion: Monitor (landing), Holdings, Settings. No separate Deploy page. Global header wallet balance/menu and devnet indicator. Holdings may use a selected-token detail pane. Visual style deferred.
+- Persistent navigation inspired by Discord and Notion: Monitor (landing), Holdings, Settings. No separate Deploy page. Use the SOLY wordmark and a white three-square logo, a dark navy palette based on `#1A2738`, and subtle gradients on workspace surfaces. Keep the wallet menu and Solana devnet indicator in the global header. Give the selected token's chart and Buy/Sell ticket priority in Holdings. Show available SOL when buying and available tokens when selling. Keep treasury funding details in Developer settings.
 - Settings: basic functional inputs/toggles/save for filters, creator allocation and monitoring control; developer treasury public address/balance and funding instructions; reset demo. No advanced spending controls or agency selector required.
 - Reset: stop active simulations, resolve pending operations, clear active holdings display and synthetic data, restore preloaded trend dataset, begin new session. Preserve wallet keys, real balances, settings and real transaction records. Do not reverse transfers, burn tokens or pretend old assets disappeared on-chain. Warn that old assets remain and funds may need topping up.
 - The active demo is scoped to the browser tab and Phantom account. A new tab starts with an empty demo. Reset clears the visible deployment list, holdings and confirmed trades for the demo. Keep confirmed records separately in browser-local storage.

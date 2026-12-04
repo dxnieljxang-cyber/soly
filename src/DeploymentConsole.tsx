@@ -51,7 +51,7 @@ export function DeploymentConsole({ selectedTrend, receipts, readError, onDeploy
   onDeployed: (receipt: DeploymentReceipt) => void
 }) {
   return (
-    <section className="panel" id="assisted-deployment" tabIndex={-1} aria-labelledby="deployment-title">
+    <section className="panel deployment-panel" id="assisted-deployment" tabIndex={-1} aria-labelledby="deployment-title">
       <h2 id="deployment-title">Assisted SPL deployment</h2>
       {selectedTrend
         ? <AssistedDeploymentForm key={selectedTrend.revision} {...wallet} trend={selectedTrend} onDeployed={onDeployed} />
@@ -199,7 +199,7 @@ function AssistedDeploymentForm({
           <p>Creator allocation {displayTokens(quote.plan.creatorAmount)} tokens. Treasury allocation {displayTokens(quote.plan.treasuryAmount)} tokens. Supply {displayTokens(TOKEN_SUPPLY)} tokens with {TOKEN_DECIMALS} decimals.</p>
           <p>Estimated cost <CompactNumber value={formatSol(quote.totalCost)} /> devnet SOL.</p>
           <p>Account funding <CompactNumber value={formatSol(quote.accountFunding)} /> SOL · Metaplex fee <CompactNumber value={formatSol(quote.metadataFee)} /> SOL · Network fee <CompactNumber value={formatSol(quote.fee)} /> SOL</p>
-          <button type="button" onClick={confirmDeployment} disabled={busy}>Confirm devnet deployment</button>
+          <button type="button" className="button-primary" onClick={confirmDeployment} disabled={busy}>Confirm devnet deployment</button>
           {' '}<button type="button" onClick={() => setQuote(undefined)} disabled={busy}>Edit details</button>
         </>
       ) : !completed && (
@@ -210,7 +210,7 @@ function AssistedDeploymentForm({
           <p><label>Token name <input required value={name} maxLength={32} onChange={event => setName(event.target.value)} disabled={busy} /></label></p>
           <p><label>Ticker <input required value={ticker} maxLength={10} onChange={event => setTicker(event.target.value)} disabled={busy} /></label></p>
           <p>Creator allocation from Settings is {creatorPercent}%.</p>
-          <button type="submit" disabled={busy}>Review deployment</button>
+          <button type="submit" className="button-primary" disabled={busy}>Review deployment</button>
         </form>
       )}
       <p>Name and ticker are published on devnet at deployment and are permanent. Soly uses a local placeholder image.</p>

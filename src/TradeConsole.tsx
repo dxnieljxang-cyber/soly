@@ -39,18 +39,19 @@ export function TradeConsole({ token, account, requireCurrent, refreshWallet, on
   }
 
   return (
-    <section className="panel" aria-labelledby="selected-token-title">
-      <h3 id="selected-token-title">{selected.name} ({selected.ticker})</h3>
-      <p><a href={devnetExplorer('address', selected.mint)} target="_blank" rel="noreferrer">Mint address</a></p>
-      <div className="trade-grid">
-        <MarketPreview market={marketKey(account.owner, selected.mint)} ticker={selected.ticker} />
-        <section aria-labelledby="trade-title">
-          <h4 id="trade-title">Trade on devnet</h4>
-          <p>Quotes use virtual reserves. Confirmed trades exchange devnet SOL and SPL tokens with the treasury.</p>
+    <section className="panel token-panel" aria-labelledby="selected-token-title">
+      <header className="token-header">
+        <h3 id="selected-token-title">{selected.name} <span className="token-ticker">{selected.ticker}</span></h3>
+        <a href={devnetExplorer('address', selected.mint)} target="_blank" rel="noreferrer">Mint address</a>
+      </header>
+      <MarketPreview market={marketKey(account.owner, selected.mint)} ticker={selected.ticker}>
+        <section className="trade-ticket" aria-labelledby="trade-title">
+          <h4 id="trade-title">Trade</h4>
+          <p className="trade-note">Quotes use simulated prices. Confirmed trades transfer SOL and tokens.</p>
           <TradePanel key={selected.mint} token={selected} account={account} requireCurrent={requireCurrent} refreshWallet={refreshWallet}
             busy={busy} setBusy={setBusy} onSettled={onSettled} />
         </section>
-      </div>
+      </MarketPreview>
     </section>
   )
 }
@@ -79,6 +80,8 @@ function TradePanel({ token, account, requireCurrent, refreshWallet, busy, setBu
   const releaseReview = useRef<() => void>(undefined)
   const tabId = useId()
   const tabRefs = useRef<Partial<Record<TradeDirection, HTMLButtonElement>>>({})
+  const balanceLabel = direction === 'buy' ? 'SOL' : token.ticker
+  const available = balances && (direction === 'buy' ? formatSol(balances.executionSol) : formatTokens(balances.executionTokens))
 
   async function refreshBalances() {
     try {
@@ -176,14 +179,6 @@ function TradePanel({ token, account, requireCurrent, refreshWallet, busy, setBu
 
   return (
     <>
-      <dl>
-        <dt>Execution balance</dt>
-        <dd>{balances ? <><CompactNumber value={formatSol(balances.executionSol)} /> SOL · <CompactNumber value={formatTokens(balances.executionTokens)} /> {token.ticker}</> : 'Unavailable'}</dd>
-        <dt>Treasury balance</dt>
-        <dd>{balances ? <><CompactNumber value={formatSol(balances.treasurySol)} /> SOL · <CompactNumber value={formatTokens(balances.treasuryTokens)} /> {token.ticker}</> : 'Unavailable'}</dd>
-      </dl>
-      {balanceError && <p role="status">{balanceError}</p>}
-      <p><button type="button" disabled={busy || !!prepared} onClick={refreshBalances}>Refresh trade balances</button></p>
       <div className="trade-tabs" role="tablist" aria-label="Trade direction">
         {tradeSides.map(side => (
           <button key={side} type="button" role="tab" id={`${tabId}-${side}`} aria-controls={`${tabId}-order`}
@@ -199,39 +194,51 @@ function TradePanel({ token, account, requireCurrent, refreshWallet, busy, setBu
             }}>{side === 'buy' ? 'Buy' : 'Sell'}</button>
         ))}
       </div>
-      <div role="tabpanel" id={`${tabId}-order`} aria-labelledby={`${tabId}-${direction}`}>
-      {prepared ? (
-        <>
-          {prepared.quote.direction === 'buy' ? (
-            <p>Pay <CompactNumber value={formatSol(prepared.quote.solAmount)} /> SOL and receive <CompactNumber value={formatTokens(prepared.quote.tokenAmount)} /> {token.ticker}.</p>
-          ) : (
-            <p>Sell <CompactNumber value={formatTokens(prepared.quote.tokenAmount)} /> {token.ticker} and receive <CompactNumber value={formatSol(prepared.quote.solAmount)} /> SOL.</p>
-          )}
-          <p>Network fee <CompactNumber value={formatSol(prepared.fee)} /> SOL · Estimated price impact {(Number(prepared.quote.priceImpactBps) / 100).toFixed(2)}%</p>
-          <p>Quote held for 30 seconds.</p>
-          <button type="button" onClick={confirmTrade} disabled={busy || blocked}>Confirm {prepared.quote.direction}</button>
-          {' '}<button type="button" onClick={clearReview} disabled={busy}>Cancel quote</button>
-        </>
-      ) : (
-        <form onSubmit={review}>
-          {direction === 'buy' ? (
-            <>
-              <p><label>Buy amount (SOL) <input required inputMode="decimal" value={amount} disabled={busy || blocked} onChange={event => setAmount(event.target.value)} /></label></p>
-              <div className="trade-presets" role="group" aria-label="Quick buy amounts">{BUY_PRESETS.map(value => (
-                <button key={value} type="button" disabled={busy || blocked} onClick={() => setAmount(value)}>{value} SOL</button>
-              ))}</div>
-            </>
-          ) : (
-            <>
-              <p><label>Sell amount (%) <input required inputMode="decimal" value={percent} disabled={busy || blocked} onChange={event => setPercent(event.target.value)} /></label></p>
-              <div className="trade-presets" role="group" aria-label="Quick sell percentages">{SELL_PRESETS.map(value => (
-                <button key={value} type="button" disabled={busy || blocked} onClick={() => setPercent(value)}>{value}%</button>
-              ))}</div>
-            </>
-          )}
-          <p><button type="submit" disabled={busy || blocked}>Review {direction}</button></p>
-        </form>
-      )}
+      <div className="trade-order" data-direction={direction} role="tabpanel" id={`${tabId}-order`} aria-labelledby={`${tabId}-${direction}`}>
+        <div className="trade-availability">
+          <dl><dt>Available {balanceLabel}</dt>
+            <dd>{available === undefined ? 'Unavailable' : <CompactNumber value={available} />}</dd></dl>
+          <button type="button" className="button-quiet" aria-label="Refresh trade balances" disabled={busy || !!prepared} onClick={refreshBalances}>Refresh</button>
+        </div>
+        {balanceError && <p role="status">{balanceError}</p>}
+        {prepared ? (
+          <>
+            {prepared.quote.direction === 'buy' ? (
+              <p>Pay <CompactNumber value={formatSol(prepared.quote.solAmount)} /> SOL and receive <CompactNumber value={formatTokens(prepared.quote.tokenAmount)} /> {token.ticker}.</p>
+            ) : (
+              <p>Sell <CompactNumber value={formatTokens(prepared.quote.tokenAmount)} /> {token.ticker} and receive <CompactNumber value={formatSol(prepared.quote.solAmount)} /> SOL.</p>
+            )}
+            <p>Network fee <CompactNumber value={formatSol(prepared.fee)} /> SOL · Estimated price impact {(Number(prepared.quote.priceImpactBps) / 100).toFixed(2)}%</p>
+            <p>Quote held for 30 seconds.</p>
+            <div className="trade-actions">
+              <button type="button" className="order-action" onClick={confirmTrade} disabled={busy || blocked}>Confirm {prepared.quote.direction}</button>
+              <button type="button" onClick={clearReview} disabled={busy}>Cancel quote</button>
+            </div>
+          </>
+        ) : (
+          <form onSubmit={review}>
+            {direction === 'buy' ? (
+              <>
+                <label className="trade-amount">Buy amount (SOL)
+                  <input required inputMode="decimal" value={amount} disabled={busy || blocked} onChange={event => setAmount(event.target.value)} />
+                </label>
+                <div className="trade-presets" role="group" aria-label="Quick buy amounts">{BUY_PRESETS.map(value => (
+                  <button key={value} type="button" aria-pressed={value === amount} disabled={busy || blocked} onClick={() => setAmount(value)}>{value} SOL</button>
+                ))}</div>
+              </>
+            ) : (
+              <>
+                <label className="trade-amount">Sell amount (%)
+                  <input required inputMode="decimal" value={percent} disabled={busy || blocked} onChange={event => setPercent(event.target.value)} />
+                </label>
+                <div className="trade-presets" role="group" aria-label="Quick sell percentages">{SELL_PRESETS.map(value => (
+                  <button key={value} type="button" aria-pressed={value === percent} disabled={busy || blocked} onClick={() => setPercent(value)}>{value}%</button>
+                ))}</div>
+              </>
+            )}
+            <button type="submit" className="order-action" disabled={busy || blocked}>Review {direction}</button>
+          </form>
+        )}
       </div>
       {status && <p role="status">{status}</p>}
       {signature &&

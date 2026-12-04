@@ -139,7 +139,7 @@ export function HoldingsConsole({ account, tokens, executionSol, requireCurrent,
 
   return (
     <section aria-labelledby="holdings-title">
-      <h2 id="holdings-title">Holdings</h2>
+      <h2 id="holdings-title" className="workspace-title">Holdings</h2>
       <div className="panel-stack">
         <section className="panel" aria-labelledby="portfolio-title">
           <h3 id="portfolio-title">Portfolio</h3>
@@ -162,8 +162,8 @@ export function HoldingsConsole({ account, tokens, executionSol, requireCurrent,
           </details>
           {(realized === null || unrealized === null) && <p>Reference P&amp;L requires live balances that agree with Soly’s saved allocations and trades.</p>}
         </section>
-        <div className="holdings-grid">
-          <section className="panel" aria-labelledby="positions-title">
+        <div className="holdings-grid" data-has-positions={active.length > 0}>
+          <section className="panel positions-panel" aria-labelledby="positions-title">
             <h3 id="positions-title">Positions</h3>
             {balanceError && <p role="status">{balanceError}</p>}
             {tokens.length > 0 && <p><button type="button" disabled={tradeBusy} onClick={() => void refreshHoldings()}>Refresh holdings balances</button></p>}
@@ -180,16 +180,14 @@ export function HoldingsConsole({ account, tokens, executionSol, requireCurrent,
               </li>
             ))}</ul>}
           </section>
-          <div className="panel-stack">
-            <TradeConsole token={selected} account={account} requireCurrent={requireCurrent}
-              refreshWallet={refreshWallet} onBusy={tradeBusyChanged} onSettled={settled} />
-          </div>
+          <TradeConsole token={selected} account={account} requireCurrent={requireCurrent}
+            refreshWallet={refreshWallet} onBusy={tradeBusyChanged} onSettled={settled} />
         </div>
         <section className="panel" aria-labelledby="confirmed-trades-title">
           <h3 id="confirmed-trades-title">Confirmed trades</h3>
           {demoTrades.some(trade => trade.signature === lastSettlement) && <p role="status">Trade finalized. Soly verified both transfers and the network fee.</p>}
           {historyError && <p role="status">{historyError}</p>}
-          {demoTrades.length === 0 ? <p>No confirmed trades in this demo.</p> : <ul>{demoTrades.map(trade => <li key={trade.signature}>
+          {demoTrades.length === 0 ? <p>No confirmed trades in this demo.</p> : <ul className="ledger-list">{demoTrades.map(trade => <li key={trade.signature}>
             {trade.direction === 'buy' ? 'Buy' : 'Sell'} · <CompactNumber value={formatTokens(BigInt(trade.tokenAmount))} /> {demoTickers.get(trade.mint)}
             {' · '}{sol(BigInt(trade.solAmount))} · Fee {sol(BigInt(trade.fee))}
             {' · '}<a href={devnetExplorer('tx', trade.signature)} target="_blank" rel="noreferrer">Transaction</a>

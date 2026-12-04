@@ -28,12 +28,14 @@ function drawChart(
   const { left, right, top, bottom } = plot
   const plotWidth = right - left
   const step = plotWidth / viewport.slots
+  const palette = getComputedStyle(context.canvas)
+  const grid = palette.getPropertyValue('--chart-grid').trim()
   context.setTransform(density, 0, 0, density, 0, 0)
   context.clearRect(0, 0, width, height)
-  context.font = '11px system-ui, sans-serif'
+  context.font = '11px ui-monospace, Consolas, monospace'
   context.lineWidth = 1
-  context.fillStyle = '#334155'
-  context.strokeStyle = '#94a3b8'
+  context.fillStyle = palette.getPropertyValue('--chart-text').trim()
+  context.strokeStyle = palette.getPropertyValue('--chart-axis').trim()
   context.beginPath()
   context.moveTo(left, bottom)
   context.lineTo(right, bottom)
@@ -49,12 +51,17 @@ function drawChart(
 
   if (hasHistory) {
     const divisions = Math.max(2, Math.min(5, Math.floor(plotWidth / 90)))
+    context.strokeStyle = grid
     for (let index = 0; index < divisions; index += 1) {
       const fraction = index / (divisions - 1)
       const time = viewport.start + (viewport.end - viewport.start) * fraction
       const x = left + step / 2 + (plotWidth - step) * fraction
       context.textAlign = index === 0 ? 'left' : index === divisions - 1 ? 'right' : 'center'
       context.fillText(clockTime.format(time), x, bottom + 16)
+      context.beginPath()
+      context.moveTo(x, top)
+      context.lineTo(x, bottom)
+      context.stroke()
     }
   }
 
@@ -68,7 +75,7 @@ function drawChart(
   const bodyWidth = Math.min(5, Math.max(1, step * 0.36))
 
   context.textAlign = 'left'
-  context.strokeStyle = '#e2e8f0'
+  context.strokeStyle = grid
   for (let index = 0; index <= 4; index += 1) {
     const price = floor + (ceiling - floor) * (index / 4)
     const level = y(price)
@@ -84,10 +91,12 @@ function drawChart(
   context.beginPath()
   context.rect(left, top, plotWidth, bottom - top)
   context.clip()
+  const up = palette.getPropertyValue('--positive').trim()
+  const down = palette.getPropertyValue('--negative').trim()
   for (const candle of viewport.candles) {
     const center = left + ((candle.time - viewport.start) / interval + 0.5) * step
     const x = (Math.floor(center * density) + 0.5) / density
-    const color = candle.close >= candle.open ? '#168052' : '#b91c1c'
+    const color = candle.close >= candle.open ? up : down
     context.strokeStyle = color
     context.fillStyle = color
     context.lineWidth = 1
@@ -101,7 +110,7 @@ function drawChart(
   }
   if (cursor && insidePlot(cursor, plot)) {
     context.setLineDash([4, 3])
-    context.strokeStyle = '#64748b'
+    context.strokeStyle = palette.getPropertyValue('--chart-cursor').trim()
     context.beginPath()
     context.moveTo(cursor.x, top)
     context.lineTo(cursor.x, bottom)

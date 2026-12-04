@@ -46,7 +46,7 @@ The execution wallet funds the mint, both token accounts and the metadata accoun
 ## Phase 4 live check
 
 1. Refresh [the local dashboard](http://127.0.0.1:5173/soly/) and sign in with the same Phantom account used for the Phase 3 mint. Under **Settings → Developer settings**, copy the treasury address and send it **0.1 devnet SOL** from Phantom. Use **Refresh trade balances** in Holdings to verify funding.
-2. Under **Trade on devnet**, select the Phase 3 token. Review a **0.01 SOL** buy, check the token output and fee, then click **Confirm buy** once. Wait for **Trade finalized**.
+2. In **Holdings**, select the Phase 3 token. Under **Trade**, review a **0.01 SOL** buy, check the token output and fee, then click **Confirm buy** once. Wait for **Trade finalized**.
 3. Switch to **Sell**, leave **25%** selected, and review and confirm the sale. Wait for **Trade finalized**, then share both public **Transaction** links from **Confirmed trades**. Each trade should settle without a Phantom transaction prompt.
 
 The execution wallet pays the network fee. The treasury needs real devnet SOL for sales and real SPL inventory for buys. The sale quote changes with the market and may require more treasury funding. Keep the tab open while a trade is pending.
@@ -74,15 +74,15 @@ The editable dataset is in [fixture.ts](src/core/trends/fixture.ts). Soly anchor
 ## Phase 7 holdings and reset check
 
 1. Sign in with the same Phantom account. Under **Holdings**, check the active token balances, reference portfolio value, and real available devnet SOL. Reference P&L shows SOL and a percentage using average cost with a launch-value basis for creator tokens. **Actual net SOL from confirmed trades** reports trade proceeds and costs after fees.
-2. In **Trade on devnet**, choose a demo token and open the **Sell** tab. Pick **25%**, **50%**, **75%** or **100%**, or type a custom percentage such as `37.25`. Review the payout and fee. The treasury needs enough devnet SOL to cover the payout. Once a sale empties the position, its **Confirmed trades** entry and public transaction link stay visible.
+2. Choose a demo token in **Holdings** and open the **Sell** tab under **Trade**. Pick **25%**, **50%**, **75%** or **100%**, or type a custom percentage such as `37.25`. Review the payout and fee. The treasury needs enough devnet SOL to cover the payout. Once a sale empties the position, its **Confirmed trades** entry and public transaction link stay visible.
 3. To save your current filters and start/stop choice, click **Save Monitor preferences** under **Settings**. Click **Reset demo**, then **Confirm demo reset**. Check that the demo's active positions, confirmed trades and deployment list clear. Wallet balances, settings and saved records are preserved.
 
 Reset clears the tab’s positions, deployment list and visible confirmed trades. Closing the Soly tab and opening a new one starts an empty demo. Refreshing the same tab keeps its active deployment list and restarts the simulations. Browser session restore can bring back the original tab. Wallets, balances, preferences and confirmed records persist. A price drop leaves the position visible until confirmed sales empty it.
 
-## Phase 8 dashboard
+## SOLY dashboard
 
 - **Monitor** opens after Phantom sign-in. The feeds show the latest entries at the bottom. Scroll up for earlier entries or use **Jump to latest**. Choose **Deploy** on a trend to use the adjacent deployment pane. Expand a current-demo token under **Deployment receipts** for its Explorer links.
-- **Holdings** shows a numeric position list with value and open P&L. Choose a position to see its chart, simulated graduation, and trade controls. Graduated tokens show a read-only metadata preview.
+- **Holdings** shows a numeric position list with value and open P&L. Choose a position to see its candlestick chart, graduation, and trade ticket. The **Buy** tab shows available SOL and the **Sell** tab shows available tokens. Graduated tokens show a read-only metadata preview.
 - **Settings** contains the creator allocation, Monitor preferences, developer funding details, and demo reset. Use **Wallet** in the header for deposit instructions, withdrawals, confirmed SOL activity, and disconnect.
 
 The workspace keeps quotes, drafts, and market activity in the same browser session while you navigate. Each trade quote still expires after 30 seconds.

@@ -98,28 +98,32 @@ export function TrendMonitor({ monitor, filters, setFilters, onDeploy, deploymen
 
   return (
     <section className="panel monitor-channel" aria-labelledby="monitor-title">
-      <h2 id="monitor-title">Monitor</h2>
-      <p>Simulated Twitter trends</p>
-      <TrendFilterFields filters={filters} setFilters={setFilters} />
-      <p className="monitor-tools">
+      <header className="channel-header">
+        <div><h2 id="monitor-title">Monitor</h2><p>Simulated Twitter trends</p></div>
         <button type="button" onClick={() => monitor.setMonitoring(!snapshot.monitoring)}>
           {snapshot.monitoring ? 'Stop monitoring' : 'Start monitoring'}
         </button>
+      </header>
+      <TrendFilterFields filters={filters} setFilters={setFilters} />
+      <div className="monitor-tools">
+        <p className="feed-count">{trends.length} of {snapshot.trends.length} trends</p>
         <label>Recent trends <select value={selected} onChange={event => jumpToTrend(event.target.value)}>
           <option value="">Jump to a trend</option>
           {trends.map(trend => <option key={trend.id} value={trend.id}>{trend.title}</option>)}
         </select></label>
-      </p>
-      <p className="feed-count">{trends.length} of {snapshot.trends.length} trends</p>
+      </div>
       <UpwardFeed label="Trends feed">
         {trends.length === 0 ? <p>No trends match these filters.</p> : <ol className="trend-list">{[...trends].reverse().map(trend => (
           <li className="trend-row" key={trend.id} id={`trend-${trend.id}`}>
             <h3>{trend.title}</h3>
-            <button type="button" aria-label={`Deploy from ${trend.title}`} disabled={deploymentBusy} onClick={() => onDeploy(trend)}>Deploy</button>
-            <p><time dateTime={new Date(trend.timestamp).toISOString()}>{dateTime.format(trend.timestamp)}</time>
-              {' · '}{countFormat.format(trend.tweetCount)} tweets · {growthPercent(trend).toFixed(1)}% growth</p>
-            <p>{trend.hashtags.join(' ')}</p>
-            <p>Keyword counts · {Object.entries(trend.keywords).map(([keyword, count]) => `${keyword} ${countFormat.format(count)}`).join(' · ')}</p>
+            <button type="button" className="button-accent" aria-label={`Deploy from ${trend.title}`} disabled={deploymentBusy} onClick={() => onDeploy(trend)}>Deploy</button>
+            <p className="trend-meta">
+              <time dateTime={new Date(trend.timestamp).toISOString()}>{dateTime.format(trend.timestamp)}</time>
+              <span>{countFormat.format(trend.tweetCount)} tweets</span>
+              <span className={growthPercent(trend) > 0 ? 'pnl-positive' : undefined}>{growthPercent(trend).toFixed(1)}% growth</span>
+            </p>
+            <p className="trend-tags">{trend.hashtags.join(' ')}</p>
+            <p className="trend-keywords">Keyword counts · {Object.entries(trend.keywords).map(([keyword, count]) => `${keyword} ${countFormat.format(count)}`).join(' · ')}</p>
           </li>
         ))}</ol>}
       </UpwardFeed>
@@ -156,7 +160,7 @@ export function MonitorPreferences({ monitor, filters, setFilters, save }: Filte
       <h3 id="monitor-preferences-title">Monitor preferences</h3>
       <p><label><input type="checkbox" checked={monitoring} onChange={event => monitor.setMonitoring(event.target.checked)} /> Update simulated tweet counts</label></p>
       <TrendFilterFields filters={filters} setFilters={setFilters} />
-      <p><button type="button" onClick={save}>Save Monitor preferences</button></p>
+      <p><button type="button" className="button-primary" onClick={save}>Save Monitor preferences</button></p>
     </section>
   )
 }

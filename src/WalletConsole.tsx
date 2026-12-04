@@ -164,11 +164,13 @@ export function WalletConsole() {
     ? <AccountWallets key={session.account.owner} session={session} disconnect={disconnect} selectedTrend={selectedTrend}
         setDeploymentBusy={setDeploymentBusy} deploymentBusy={deploymentBusy} filters={filters} setFilters={setFilters}
         onTrendSelect={selectTrend} onReset={resetDemo} />
-    : <DashboardLayout wallet={<button type="button" onClick={signIn} disabled={busy}>Connect Phantom</button>} signedOut={
-        <section className="panel" aria-labelledby="connect-title">
+    : <DashboardLayout signedOut={
+        <section className="panel connect-panel" aria-labelledby="connect-title">
+          <img className="connect-mark" src={`${import.meta.env.BASE_URL}soly-mark.svg`} width="40" height="40" alt="" />
           <h2 id="connect-title">Connect your wallet</h2>
           <p>Sign in with Phantom to open Monitor, Holdings and Settings.</p>
-          <p>{DEVNET_WARNING}</p>
+          <button type="button" className="button-primary" onClick={signIn} disabled={busy}>Connect Phantom</button>
+          <p className="connect-warning">{DEVNET_WARNING}</p>
           {message && <p role="status">{message}</p>}
         </section>
       } />
@@ -392,7 +394,10 @@ function AccountWallets({
       event.currentTarget.open = false
       event.currentTarget.querySelector('summary')?.focus()
     }}>
-      <summary>Wallet · {balances ? <><CompactNumber value={formatSol(balances.execution)} /> SOL</> : 'Balance unavailable'}</summary>
+      <summary>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 8V6H5a2 2 0 0 0 0 4h16v9H5a2 2 0 0 1-2-2V8m18 5h-5v3h5" /></svg>
+        <span className="wallet-label">Wallet</span><span className="wallet-balance">{balances ? <><CompactNumber value={formatSol(balances.execution)} /> SOL</> : 'Balance unavailable'}</span>
+      </summary>
       <section className="wallet-sheet" aria-labelledby="wallet-title">
         <h2 id="wallet-title">Wallet</h2>
         <p>{DEVNET_WARNING}</p>
@@ -407,7 +412,7 @@ function AccountWallets({
           <h3>Withdraw devnet SOL</h3>
           <p><label>Destination address <input required value={destination} onChange={event => setDestination(event.target.value)} disabled={pending} /></label></p>
           <p><label>Amount in SOL <input required inputMode="decimal" placeholder="0.01" value={amount} onChange={event => setAmount(event.target.value)} disabled={pending} /></label></p>
-          <button type="submit" disabled={pending}>Withdraw from execution wallet</button>
+          <button type="submit" className="button-primary" disabled={pending}>Withdraw from execution wallet</button>
         </form>
         {notice && <p role="status">{notice}</p>}
         {signature && <p><a href={devnetExplorer('tx', signature)} target="_blank" rel="noreferrer">View withdrawal on devnet Explorer</a></p>}
@@ -440,7 +445,7 @@ function AccountWallets({
       Holdings: <HoldingsConsole account={account} tokens={demoTokens} executionSol={balances?.execution}
         requireCurrent={requireCurrent} refreshWallet={refresh} onTradeBusy={setTrading} />,
       Settings: <section aria-labelledby="settings-title">
-        <h2 id="settings-title">Settings</h2>
+        <h2 id="settings-title" className="workspace-title">Settings</h2>
         {settingsStatus && <p role="status">{settingsStatus}</p>}
         <div className="settings-grid">
           <MonitorPreferences monitor={monitor} filters={filters} setFilters={setFilters} save={saveMonitorPreferences} />
@@ -462,7 +467,7 @@ function AccountWallets({
             <h3 id="reset-title">Demo session</h3>
             {showResetReview ? <>
               <p>Reset clears the current demo’s positions, deployment list and activity. Your devnet assets and confirmed records are kept. You may need to top up devnet SOL for the next demo.</p>
-              <button type="button" disabled={resetDisabled} onClick={() => void confirmReset()}>Confirm demo reset</button>
+              <button type="button" className="button-danger" disabled={resetDisabled} onClick={() => void confirmReset()}>Confirm demo reset</button>
               {' '}<button type="button" disabled={resetting} onClick={() => setShowResetReview(false)}>Cancel reset</button>
             </> : <button type="button" disabled={resetDisabled} onClick={() => setShowResetReview(true)}>Reset demo</button>}
           </section>

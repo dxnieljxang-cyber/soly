@@ -3,9 +3,15 @@ import './dashboard.css'
 
 const pages = ['Monitor', 'Holdings', 'Settings'] as const
 type Page = typeof pages[number]
+const navPaths: Record<Page, string> = {
+  Monitor: 'M9 3 6 21M18 3l-3 18M4 9h17M3 15h17',
+  Holdings: 'M3 20h18M6 16V9m0-4v1m6 10V6m0-3v1m6 12v-5m0-4v1',
+  Settings: 'M4 7h6m4 0h6M4 12h11m4 0h1M4 17h2m4 0h10M10 5v4m5 1v4m-9 1v4',
+}
+const mark = `${import.meta.env.BASE_URL}soly-mark.svg`
 
 export function DashboardLayout({ wallet, panes, signedOut }: {
-  wallet: ReactNode
+  wallet?: ReactNode
   panes?: Record<Page, ReactNode>
   signedOut?: ReactNode
 }) {
@@ -27,18 +33,22 @@ export function DashboardLayout({ wallet, panes, signedOut }: {
   }, [page])
 
   return (
-    <div className="dashboard">
+    <div className="dashboard" data-signed-in={Boolean(panes)}>
+      <a className="skip-link" href="#workspace">Skip to workspace</a>
       <header className="dashboard-header">
-        <h1>Soly</h1>
-        <div className="dashboard-wallet"><span>Solana devnet</span>{wallet}</div>
+        <h1 className="brand"><img src={mark} width="26" height="26" alt="" />SOLY</h1>
+        <div className="dashboard-wallet"><span className="network-badge">Solana devnet</span>{wallet}</div>
       </header>
       <nav className="dashboard-nav" aria-label="Dashboard">
         {pages.map(item => (
           <button type="button" key={item} disabled={!panes} aria-current={page === item ? 'page' : undefined}
-            onClick={() => navigate(item)}>{item}</button>
+            onClick={() => navigate(item)}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d={navPaths[item]} /></svg>
+            {item}
+          </button>
         ))}
       </nav>
-      <main className="dashboard-content" ref={main} tabIndex={-1} aria-label={page}>
+      <main id="workspace" className="dashboard-content" ref={main} tabIndex={-1} aria-label={panes ? page : 'Sign in'}>
         {panes ? pages.map(item => <div key={item} hidden={item !== page}>{panes[item]}</div>) : signedOut}
       </main>
     </div>

@@ -217,3 +217,17 @@ The chart uses device pixel density, narrower candles, labeled time and SOL pric
 Long amounts use four regular decimal places and a subscript fifth digit. Tiny prices and amounts show a leading-zero count and up to four significant digits. The formatting applies to chart labels, price readouts, holdings, wallet figures and trade/deployment amounts. Shortened HTML values reveal the full number on hover. Quote and settlement precision is preserved.
 
 `npm run typecheck`, `npm test` (62 passed in 14 files), and `npm run build` passed. Isolated Chrome verified the wallet example `305.6928₃`, launch price `0.0₈3`, compact chart axes and candle readouts, and the exact fee tooltip while reviewing a mocked trade. The funded dashboard check remains open.
+
+## Phase 9 visual checkpoint · 2026-12-03
+
+The user supplied design direction for the visual pass. On `codex/phase-9`, SOLY uses the supplied navy `#1A2738`, a white three-square logo, and a responsive terminal layout. Monitor retains its newest-at-bottom feeds. Holdings puts one selected-token chart next to the order ticket on desktops and above it on narrow screens. Buy shows available SOL, Sell shows available tokens, and the shared header identifies Solana devnet. Treasury funding stays in Developer settings.
+
+| Check | Result |
+| --- | --- |
+| `npm run typecheck` | Passed. |
+| `npm test` | 62 tests passed in 14 files. |
+| `npm run build` | Passed with the existing Vite JavaScript chunk size warning. |
+| Vite development server and isolated Chrome | Visually checked sign-in, Monitor, Holdings, Settings and Wallet. Checked the 1440px desktop layout and responsive layouts at 390px and 320px. Verified chart intervals, pan and zoom, trade balance labels, custom sell review, mocked sale and deployment, and reset followed by a fresh tab. No browser exception or transaction broadcast. |
+| Local production preview | Chrome rendered at `http://127.0.0.1:4173/soly/`. The logo, JavaScript and stylesheet returned HTTP 200 under `/soly/`. |
+
+The UI checkpoint is local. GitHub Pages publishing awaits approval. The funded sell-all and reset check and a separate hosted demo verification remain open.
