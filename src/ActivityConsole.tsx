@@ -17,6 +17,7 @@ interface Props {
   deployments: readonly DeploymentReceipt[]
   sessionMints: ReadonlySet<Address>
   walletHistory: readonly WalletRecord[]
+  walletResetTime?: number
   executionAddress: Address
   tradeError: string
   walletError: string
@@ -24,11 +25,15 @@ interface Props {
   onRefresh: () => void
 }
 
-export function ActivityConsole({ trades, deployments, sessionMints, walletHistory, executionAddress,
+export function ActivityConsole({ trades, deployments, sessionMints, walletHistory, walletResetTime, executionAddress,
   tradeError, walletError, refreshing, onRefresh }: Props) {
   const [scope, setScope] = useState('session')
+  const [walletScope, setWalletScope] = useState('session')
   const tokens = new Map(deployments.map(token => [token.mint, token]))
   const visibleTrades = scope === 'all' ? trades : trades.filter(trade => sessionMints.has(trade.mint))
+  const visibleMovements = walletScope === 'all' || walletResetTime === undefined
+    ? walletHistory
+    : walletHistory.filter(record => record.blockTime !== null && record.blockTime > walletResetTime)
 
   return (
     <section className="activity-workspace" aria-labelledby="activity-title">
@@ -77,13 +82,21 @@ export function ActivityConsole({ trades, deployments, sessionMints, walletHisto
         <section className="panel activity-panel" aria-labelledby="wallet-activity-title">
           <header className="activity-header">
             <h3 id="wallet-activity-title">Wallet movements</h3>
-            <button type="button" disabled={refreshing} onClick={onRefresh}>Refresh wallet activity</button>
+            <div className="wallet-activity-actions">
+              {walletResetTime !== undefined && (
+                <select aria-label="Wallet activity range" value={walletScope} onChange={event => setWalletScope(event.target.value)}>
+                  <option value="session">Since reset</option>
+                  <option value="all">All saved</option>
+                </select>
+              )}
+              <button type="button" disabled={refreshing} onClick={onRefresh}>{refreshing ? 'Refreshing…' : 'Refresh wallet activity'}</button>
+            </div>
           </header>
           {walletError && <p role="status">{walletError}</p>}
-          <div className="activity-scroll" role="region" aria-label="Wallet movement history" tabIndex={walletHistory.length ? 0 : undefined}>
-            {walletHistory.length ? (
+          <div className="activity-scroll" role="region" aria-label="Wallet movement history" tabIndex={visibleMovements.length ? 0 : undefined}>
+            {visibleMovements.length ? (
               <ol className="ledger-list wallet-movements">
-                {walletHistory.map(record => {
+                {visibleMovements.map(record => {
                   const change = BigInt(record.change)
                   const label = record.wallet === executionAddress ? 'Execution' : 'Treasury'
                   const date = record.blockTime === null ? undefined : new Date(record.blockTime * 1000)

@@ -271,3 +271,13 @@ Wallet separates execution wallet funding from withdrawals and puts the Solana D
 The header uses the chosen dot-matrix SOLY wordmark. Its theme picker applies Navy, Graphite, Plum or Evergreen to the dashboard and chart and saves the choice in the browser. Wallet closes on outside clicks and Escape. The time range and OHLC readout sit beside the chart instructions above a taller plot.
 
 `npm run typecheck`, `npm test` (63 tests in 14 files), and `npm run build` passed. The existing Vite chunk warning remains. Isolated Chrome verified all four palettes, persistence across sign-in and reload, the production wordmark asset, Wallet dismissal, the larger desktop and phone chart, and the relocated readout during zoom and panning. Theme changes preserved the selected chart and market data. No transaction was broadcast.
+
+### GitHub Pages attempt · 2026-12-04
+
+Source `e700008` was pushed to `codex/phase-9` and its verified static build `c1f3cda` to `gh-pages`. GitHub rejected Pages activation with HTTP 422 because the current plan does not support Pages for this private repository. The intended URL returned HTTP 404. Publishing was then paused at the user's request. Repository visibility and `main` remain unchanged. Hosted validation is pending.
+
+### Wallet movements refresh and reset · 2026-12-04
+
+Activity checks for confirmed devnet wallet balance changes on entry and every 15 seconds while visible. A temporary lookup failure no longer discards confirmed movements from other successful lookups. Reset defaults the wallet feed to **Since reset** in the current tab and Phantom account. **All saved** still displays earlier confirmed records.
+
+`npm run typecheck`, `npm test` (65 tests in 14 files), and `npm run build` passed. The existing Vite chunk-size warning remains. Isolated Chrome with mocked devnet RPC verified new deposits on Activity entry, automatic refresh, reset filtering, **All saved**, and a deposit arriving after reset. Reloading and signing in again in the same tab preserved the reset cutoff. No browser errors or live transactions occurred.

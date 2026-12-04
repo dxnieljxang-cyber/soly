@@ -12,7 +12,7 @@ import { walletWriteLock } from './core/blockchain/transaction'
 import { exportWallet, loadOrCreateAccount, readHistory, saveHistory, type LocalAccount, type WalletRecord } from './core/storage/account'
 import { readCreatorPercent, readMonitorSettings, saveMonitorSettings } from './core/storage/settings'
 import { readDeployments } from './core/storage/deployments'
-import { readDemoMints, writeDemoMints } from './core/storage/demo'
+import { readDemoMints, readWalletActivityReset, writeDemoMints, writeWalletActivityReset } from './core/storage/demo'
 import { readTrades, saveTrade } from './core/storage/trades'
 import { DEFAULT_CREATOR_PERCENT, type DeploymentReceipt } from './core/deployment/token'
 import type { TradeReceipt } from './core/settlement/trade'
@@ -199,6 +199,13 @@ function AccountWallets({
   })
   const [balances, setBalances] = useState<Awaited<ReturnType<typeof readBalances>>>()
   const [history, setHistory] = useState<WalletRecord[]>([])
+  const [walletResetTime, setWalletResetTime] = useState(() => {
+    try {
+      return readWalletActivityReset(window.sessionStorage, account.owner)
+    } catch {
+      return undefined
+    }
+  })
   const [trades, setTrades] = useState<TradeReceipt[]>([])
   const [tradesLoaded, setTradesLoaded] = useState(false)
   const [tradeError, setTradeError] = useState('')
@@ -223,10 +230,12 @@ function AccountWallets({
   })
   const [deploymentError, setDeploymentError] = useState('')
   const [refreshing, setRefreshing] = useState(false)
+  const [refreshingHistory, setRefreshingHistory] = useState(false)
   const [destination, setDestination] = useState('')
   const [amount, setAmount] = useState('')
   const fetchingBalances = useRef(false)
   const fetchingHistory = useRef(false)
+  const viewingActivity = useRef(false)
   const withdrawing = useRef(false)
   const resettingRef = useRef(false)
   const walletMenu = useRef<HTMLDetailsElement>(null)
@@ -298,18 +307,20 @@ function AccountWallets({
   async function refreshHistory() {
     if (fetchingHistory.current) return
     fetchingHistory.current = true
+    setRefreshingHistory(true)
     try {
       requireCurrent()
       const stored = readHistory(window.localStorage, account)
       setHistory(stored)
-      const additions = await readRecentActivity(devnetRpc, account, stored, requireCurrent)
+      const { additions, incomplete } = await readRecentActivity(devnetRpc, account, stored, requireCurrent)
       requireCurrent()
       setHistory(await saveHistory(window.localStorage, navigator.locks, account, additions))
-      setHistoryError('')
+      setHistoryError(incomplete ? 'Some recent devnet activity could not be loaded. Try refreshing again.' : '')
     } catch (error) {
       setHistoryError(errorText(error, 'Recent devnet activity could not be loaded. Try refreshing again.'))
     } finally {
       fetchingHistory.current = false
+      setRefreshingHistory(false)
     }
   }
 
@@ -321,7 +332,10 @@ function AccountWallets({
 
   useEffect(() => {
     void refresh()
-    const timer = window.setInterval(() => void refreshBalances(), 15_000)
+    const timer = window.setInterval(() => {
+      void refreshBalances()
+      if (viewingActivity.current && document.visibilityState === 'visible') void refreshHistory()
+    }, 15_000)
     return () => window.clearInterval(timer)
   }, [session])
 
@@ -406,8 +420,11 @@ function AccountWallets({
         if (!lock) throw new WalletError('Wait for the pending wallet transaction to finish, then try resetting again.')
         requireCurrent()
         const empty = new Set<Address>()
+        const resetTime = Math.floor(Date.now() / 1_000)
+        writeWalletActivityReset(window.sessionStorage, account.owner, resetTime)
         writeDemoMints(window.sessionStorage, account.owner, empty)
         setDemoMints(empty)
+        setWalletResetTime(resetTime)
         onReset()
       })
       setShowResetReview(false)
@@ -470,7 +487,10 @@ function AccountWallets({
   )
 
   return (
-    <DashboardLayout wallet={wallet} panes={{
+    <DashboardLayout wallet={wallet} onNavigate={page => {
+      viewingActivity.current = page === 'Activity'
+      if (viewingActivity.current) void refreshHistory()
+    }} panes={{
       Monitor: <div className="monitor-grid">
         <TrendMonitor key={demoVersion} monitor={monitor} filters={filters} setFilters={setFilters} onDeploy={onTrendSelect} deploymentBusy={deploymentBusy} />
         <div className="monitor-side">
@@ -483,8 +503,8 @@ function AccountWallets({
       Holdings: <HoldingsConsole account={account} tokens={demoTokens} trades={trades} historyLoaded={tradesLoaded} executionSol={balances?.execution}
         requireCurrent={requireCurrent} refreshWallet={refresh} onTradeBusy={setTrading} onTradeSettled={recordTrade} />,
       Activity: <ActivityConsole key={demoVersion} trades={trades} deployments={deployments} sessionMints={demoMints}
-        walletHistory={history} executionAddress={executionAddress} tradeError={tradeError} walletError={historyError}
-        refreshing={refreshing} onRefresh={refresh} />,
+        walletHistory={history} walletResetTime={walletResetTime} executionAddress={executionAddress}
+        tradeError={tradeError} walletError={historyError} refreshing={refreshing || refreshingHistory} onRefresh={refresh} />,
       Settings: <section aria-labelledby="settings-title">
         <h2 id="settings-title" className="workspace-title">Settings</h2>
         {settingsStatus && <p role="status">{settingsStatus}</p>}

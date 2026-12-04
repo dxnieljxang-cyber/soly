@@ -17,10 +17,11 @@ const navPaths: Record<Page, string> = {
 }
 const mark = `${import.meta.env.BASE_URL}soly-mark.svg`
 
-export function DashboardLayout({ wallet, panes, signedOut }: {
+export function DashboardLayout({ wallet, panes, signedOut, onNavigate }: {
   wallet?: ReactNode
   panes?: Record<Page, ReactNode>
   signedOut?: ReactNode
+  onNavigate?: (page: Page) => void
 }) {
   const [page, setPage] = useState<Page>('Monitor')
   const [theme, setTheme] = useState(readDashboardTheme)
@@ -31,6 +32,7 @@ export function DashboardLayout({ wallet, panes, signedOut }: {
     if (next === page) return
     navigationRequested.current = true
     setPage(next)
+    onNavigate?.(next)
   }
 
   function changeTheme(value: string) {

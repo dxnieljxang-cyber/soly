@@ -1,8 +1,9 @@
-import { createKeyPairSignerFromBytes, generateKeyPairSigner, getBase58Decoder, signBytes, type Address } from '@solana/kit'
+import { createKeyPairSignerFromBytes, generateKeyPairSigner, getBase58Decoder, signBytes, type Address, type Signature } from '@solana/kit'
 import { expect, test, vi } from 'vitest'
-import { assertDevnet, DEVNET_GENESIS_HASH } from '../blockchain/network'
+import { assertDevnet, DEVNET_GENESIS_HASH, type DevnetRpc } from '../blockchain/network'
 import { exportWallet, loadOrCreateAccount, readHistory, saveHistory } from '../storage/account'
 import { readCreatorPercent, saveCreatorPercent } from '../storage/settings'
+import { readRecentActivity } from './activity'
 import { formatSol, parseSol } from './amount'
 import { authenticatePhantom, type PhantomProvider } from './phantom'
 import { parseDestination, validateWithdrawalFunds } from './withdrawal'
@@ -82,6 +83,50 @@ test('wallets and confirmed history persist separately for each Phantom account'
   await saveHistory(storage, locks, a, [record, record])
   expect(readHistory(storage, reopened)).toEqual([record])
   expect(readHistory(storage, b)).toEqual([])
+})
+
+test('wallet refresh returns available confirmations and retries a missing transaction', async () => {
+  const storage = storageFixture()
+  const owner = await generateKeyPairSigner()
+  const account = await loadOrCreateAccount(storage, locks, owner.address)
+  const execution = account.execution.signer.address
+  const treasury = account.treasury.signer.address
+  const signatures = await Promise.all([1, 2].map(async value =>
+    getBase58Decoder().decode(await signBytes(owner.keyPair.privateKey, Uint8Array.of(value))) as Signature,
+  ))
+  const [later, available] = signatures
+  let detailAvailable = false
+  const getTransaction = vi.fn((signature: Signature) => ({
+    send: async () => {
+      if (signature === later && !detailAvailable) throw new Error('Devnet RPC temporarily unavailable')
+      return {
+        slot: signature === later ? 81n : 80n,
+        blockTime: 1n,
+        meta: { err: null, fee: 5000n, preBalances: [50_000n, 0n], postBalances: [35_000n, 10_000n] },
+        transaction: { message: { accountKeys: [{ pubkey: owner.address }, { pubkey: signature === later ? execution : treasury }] } },
+      }
+    },
+  }))
+  const rpc = {
+    getGenesisHash: () => ({ send: async () => DEVNET_GENESIS_HASH }),
+    getSignaturesForAddress: (wallet: Address) => ({
+      send: async () => [{ signature: wallet === execution ? later : available, err: null }],
+    }),
+    getTransaction,
+  } as unknown as DevnetRpc
+
+  const first = await readRecentActivity(rpc, account, [], () => {})
+  expect(first.incomplete).toBe(true)
+  expect(first.additions).toEqual([expect.objectContaining({ signature: available, wallet: treasury, change: '10000' })])
+  await saveHistory(storage, locks, account, first.additions)
+
+  detailAvailable = true
+  const second = await readRecentActivity(rpc, account, readHistory(storage, account), () => {})
+  expect(second.incomplete).toBe(false)
+  expect(second.additions).toEqual([expect.objectContaining({ signature: later, wallet: execution, change: '10000' })])
+  const merged = await saveHistory(storage, locks, account, second.additions)
+  expect(merged.map(record => record.signature)).toEqual([later, available])
+  expect(getTransaction.mock.calls.map(([signature]) => signature)).toEqual([later, available, later])
 })
 
 test('creator allocation defaults to five percent and saves independently per account', async () => {

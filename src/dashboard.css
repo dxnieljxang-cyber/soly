@@ -309,13 +309,14 @@ summary { font-weight: 500; }
 }
 .monitor-grid > *, .trade-grid > *, .settings-grid > *, .activity-grid > * { min-width: 0; }
 
-.activity-header, .receipt-heading, .receipt-meta, .allocation-controls, .settings-actions {
+.activity-header, .wallet-activity-actions, .receipt-heading, .receipt-meta, .allocation-controls, .settings-actions {
   display: flex;
   flex-wrap: wrap;
   gap: .5rem .85rem;
 }
 .activity-header, .receipt-heading { justify-content: space-between; }
 .activity-header { align-items: center; margin-bottom: .75rem; }
+.wallet-activity-actions { align-items: center; gap: .5rem; }
 .activity-header h3, .receipt-heading p { margin: 0; }
 .activity-header button, .activity-header select, .receipt-heading a { font-size: .82rem; }
 .activity-panel {

@@ -35,18 +35,31 @@ export async function readRecentActivity(rpc: DevnetRpc, account: LocalAccount, 
   await assertDevnet(rpc)
   const seen = new Set(known.map(recordKey))
   const additions: WalletRecord[] = []
+  let incomplete = false
   for (const wallet of [account.execution.signer.address, account.treasury.signer.address]) {
     requireCurrent()
     const entries = await rpc.getSignaturesForAddress(wallet, { limit: 10, commitment: 'confirmed' }).send(rpcOptions())
+      .catch(() => {
+        incomplete = true
+        return []
+      })
     for (const entry of entries) {
       if (entry.err !== null || seen.has(recordKey({ wallet, signature: entry.signature }))) continue
       requireCurrent()
-      const transaction = await fetchWalletTransaction(rpc, entry.signature)
+      const transaction = await fetchWalletTransaction(rpc, entry.signature).catch(() => null)
+      if (!transaction) {
+        incomplete = true
+        continue
+      }
       const record = confirmedWalletRecord(transaction, wallet, entry.signature)
-      if (record) additions.push(record)
+      if (record) {
+        additions.push(record)
+        seen.add(recordKey(record))
+      }
     }
   }
-  return additions
+  requireCurrent()
+  return { additions, incomplete }
 }
 
 export function fetchWalletTransaction(rpc: DevnetRpc, signature: Signature, commitment: 'confirmed' | 'finalized' = 'confirmed') {

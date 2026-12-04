@@ -83,7 +83,7 @@ Reset clears the tab’s positions, deployment list and visible confirmed trades
 
 - **Monitor** opens after Phantom sign-in. The feeds show the latest entries at the bottom. Scroll up to load older entries from this session or use **Jump to latest**. Choose **Deploy** on a trend to use the adjacent deployment pane. Expand a current-demo token under **Deployment receipts** for its Explorer links.
 - **Holdings** lets you switch tokens using the tabs above the chart or the Positions list. Use the arrow keys to switch between focused token tabs. **Bond graduated** appears above the selected token's chart after graduation. The **Buy** tab shows available SOL and the **Sell** tab shows available tokens. The tape uses generated participant aliases.
-- **Activity** shows trade receipts and confirmed wallet movements in separately scrollable panels. Trade receipts show SOL exchanged, the network fee and the net result. Select **All saved** to inspect an older receipt.
+- **Activity** shows trade receipts and confirmed wallet movements in separately scrollable panels. Opening Activity refreshes wallet movements, which update every 15 seconds while visible. After a demo reset, the wallet feed shows **Since reset**. Select **All saved** to inspect earlier wallet movements or trade receipts.
 - **Settings** groups Monitor and deployment preferences separately from the environment, developer funding and demo reset. Use **Wallet** in the header for deposit instructions, withdrawals and disconnect.
 - Use the header's **Theme** dropdown to choose Navy, Graphite, Plum or Evergreen. Soly saves the theme for this browser.
 
