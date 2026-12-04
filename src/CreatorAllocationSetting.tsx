@@ -27,10 +27,10 @@ export function CreatorAllocationSetting({ owner, value, requireCurrent, onSave 
 
   return (
     <form onSubmit={save}>
-      <p>
+      <div className="allocation-controls">
         <label>Creator allocation (%) <input required inputMode="decimal" value={draft} onChange={event => setDraft(event.target.value)} /></label>
-        {' '}<button type="submit">Save allocation</button>
-      </p>
+        <button type="submit" className="button-primary">Save allocation</button>
+      </div>
       {status && <p role="status">{status}</p>}
     </form>
   )

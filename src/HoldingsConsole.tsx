@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { Address } from '@solana/kit'
 import { CompactNumber } from './CompactNumber'
 import { TradeConsole } from './TradeConsole'
-import { devnetExplorer, devnetRpc, WalletError } from './core/blockchain/network'
+import { devnetRpc, WalletError } from './core/blockchain/network'
 import type { DeploymentReceipt } from './core/deployment/token'
 import { formatPnlPercent, positionPerformance } from './core/holdings/portfolio'
 import { formatTokens, INITIAL_RESERVES } from './core/market/curve'
@@ -10,16 +10,18 @@ import { marketKey, sessionMarkets } from './core/market/runtime'
 import { readExecutionHoldings } from './core/settlement/accounts'
 import type { TradeReceipt } from './core/settlement/trade'
 import type { LocalAccount } from './core/storage/account'
-import { readTrades, saveTrade } from './core/storage/trades'
 import { formatSol } from './core/wallet/amount'
 
 interface Props {
   account: LocalAccount
   tokens: readonly DeploymentReceipt[]
+  trades: readonly TradeReceipt[]
+  historyLoaded: boolean
   executionSol?: bigint
   requireCurrent: () => void
   refreshWallet: () => Promise<void>
   onTradeBusy: (busy: boolean) => void
+  onTradeSettled: (receipt: TradeReceipt) => void
 }
 
 const sol = (amount: bigint | null | undefined) => amount == null ? 'Unavailable' : <><CompactNumber value={formatSol(amount)} /> SOL</>
@@ -40,14 +42,11 @@ function addKnown(values: readonly (bigint | null)[]) {
   return total
 }
 
-export function HoldingsConsole({ account, tokens, executionSol, requireCurrent, refreshWallet, onTradeBusy }: Props) {
+export function HoldingsConsole({ account, tokens, trades, historyLoaded, executionSol, requireCurrent, refreshWallet, onTradeBusy, onTradeSettled }: Props) {
   const [amounts, setAmounts] = useState(new Map<Address, bigint>())
   const [, setMarketUpdate] = useState(0)
-  const [trades, setTrades] = useState<TradeReceipt[]>([])
   const [lastSettlement, setLastSettlement] = useState<TradeReceipt['signature']>()
   const [balanceError, setBalanceError] = useState('')
-  const [historyError, setHistoryError] = useState('')
-  const [historyLoaded, setHistoryLoaded] = useState(false)
   const [tradeBusy, setTradeBusy] = useState(false)
   const [selectedMint, setSelectedMint] = useState<Address>()
   const request = useRef(0)
@@ -89,34 +88,18 @@ export function HoldingsConsole({ account, tokens, executionSol, requireCurrent,
     }
   }, [tokens, account, requireCurrent])
 
-  useEffect(() => {
-    try {
-      setTrades(readTrades(window.localStorage, owner))
-      setHistoryLoaded(true)
-    } catch {
-      setHistoryError('Soly could not load the saved trades for this wallet.')
-    }
-  }, [owner])
-
   function settled(receipt: TradeReceipt, amount: bigint) {
     request.current += 1
     setAmounts(previous => new Map(previous).set(receipt.mint, amount))
-    setTrades(previous => [receipt, ...previous.filter(trade => trade.signature !== receipt.signature)])
     setLastSettlement(receipt.signature)
-    try {
-      saveTrade(window.localStorage, owner, receipt)
-    } catch {
-      setHistoryError('Soly could not save this trade in this browser. Copy its Explorer link.')
-    }
+    onTradeSettled(receipt)
   }
 
-  const demoTickers = new Map(tokens.map(token => [token.mint, token.ticker]))
-  const demoTrades = trades.filter(trade => demoTickers.has(trade.mint))
   const positions = tokens.map(token => {
     const snapshot = sessionMarkets.snapshot(marketKey(owner, token.mint))
     const reserves = snapshot?.reserves ?? INITIAL_RESERVES
     const amount = amounts.get(token.mint)
-    const performance = positionPerformance(BigInt(token.creatorAmount), amount, reserves, demoTrades.filter(trade => trade.mint === token.mint))
+    const performance = positionPerformance(BigInt(token.creatorAmount), amount, reserves, trades.filter(trade => trade.mint === token.mint))
     return { token, amount, graduated: snapshot?.graduatedAt != null, performance }
   })
 
@@ -182,16 +165,7 @@ export function HoldingsConsole({ account, tokens, executionSol, requireCurrent,
             ))}</ul>}
           </section>
         } />
-        <section className="panel" aria-labelledby="confirmed-trades-title">
-          <h3 id="confirmed-trades-title">Confirmed trades</h3>
-          {demoTrades.some(trade => trade.signature === lastSettlement) && <p role="status">Trade finalized. Soly verified both transfers and the network fee.</p>}
-          {historyError && <p role="status">{historyError}</p>}
-          {demoTrades.length === 0 ? <p>No confirmed trades this session.</p> : <ul className="ledger-list">{demoTrades.map(trade => <li key={trade.signature}>
-            {trade.direction === 'buy' ? 'Buy' : 'Sell'} · <CompactNumber value={formatTokens(BigInt(trade.tokenAmount))} /> {demoTickers.get(trade.mint)}
-            {' · '}{sol(BigInt(trade.solAmount))} · Fee {sol(BigInt(trade.fee))}
-            {' · '}<a href={devnetExplorer('tx', trade.signature)} target="_blank" rel="noreferrer">Transaction</a>
-          </li>)}</ul>}
-        </section>
+        {trades.some(trade => trade.signature === lastSettlement) && <p role="status">Trade finalized. Find the receipt in Activity.</p>}
       </div>
     </section>
   )

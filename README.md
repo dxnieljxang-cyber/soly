@@ -26,7 +26,7 @@ In Windows PowerShell, use `npm.cmd` in place of `npm` if script execution is bl
 
 1. In Chrome, open Phantom. Under **Settings → Developer Settings**, enable **Testnet Mode** and choose **Solana Devnet**. Use a disposable Phantom account. [Phantom's testnet instructions](https://help.phantom.com/articles/5997313271699)
 2. Open the local Vite URL and click **Connect Phantom**. Approve the connection and sign the Soly sign-in message. Open **Wallet** in the header to find the execution address, and go to **Settings → Developer settings** for the treasury address.
-3. Copy the execution address and send it a small amount from Phantom using **Solana Devnet**. For the live check, **0.02 devnet SOL** is enough for the deposit and withdrawal. Use **Refresh balances and history** to verify the confirmed deposit. If devnet SOL is unavailable, report the sign-in result and the funding blocker.
+3. Copy the execution address and send it a small amount from Phantom using **Solana Devnet**. For the live check, **0.02 devnet SOL** is enough for the deposit and withdrawal. Go to **Activity** and click **Refresh wallet activity** to verify the confirmed deposit. If devnet SOL is unavailable, report the sign-in result and the funding blocker.
 4. In Soly, enter your disposable Phantom public address as the withdrawal destination and **0.01 SOL** as the amount. Verify there is no Phantom withdrawal prompt. Keep the tab open while it is pending, then confirm that the balance and the devnet Explorer transaction reflect the transfer and network fee.
 5. Disconnect and sign in again with the same Phantom account. Verify the public addresses and confirmed history are still present. If testing with a second Phantom account, sign in again and verify that its addresses and history are separate.
 
@@ -47,19 +47,19 @@ The execution wallet funds the mint, both token accounts and the metadata accoun
 
 1. Refresh [the local dashboard](http://127.0.0.1:5173/soly/) and sign in with the same Phantom account used for the Phase 3 mint. Under **Settings → Developer settings**, copy the treasury address and send it **0.1 devnet SOL** from Phantom. Use **Refresh trade balances** in Holdings to verify funding.
 2. In **Holdings**, select the Phase 3 token. Under **Trade**, review a **0.01 SOL** buy, check the token output and fee, then click **Confirm buy** once. Wait for **Trade finalized**.
-3. Switch to **Sell**, leave **25%** selected, and review and confirm the sale. Wait for **Trade finalized**, then share both public **Transaction** links from **Confirmed trades**. Each trade should settle without a Phantom transaction prompt.
+3. Switch to **Sell**, leave **25%** selected, and review and confirm the sale. Wait for **Trade finalized**, then open **Activity** and share both public **Transaction** links from **Trade receipts**. Each trade should settle without a Phantom transaction prompt.
 
 The execution wallet pays the network fee. The treasury needs real devnet SOL for sales and real SPL inventory for buys. The sale quote changes with the market and may require more treasury funding. Keep the tab open while a trade is pending.
 
 ## Phase 5 market demo
 
-1. Sign in with the Phantom account used for deployment and find **Simulated market** in **Holdings**. The chart defaults to **1s** and also offers **5s**, **15s** and **1m** candles. Scroll over the chart or use **+** and **−** to zoom. Drag to pan, hover for OHLC, and use **Back to live** to follow new candles.
+1. Sign in with the Phantom account used for deployment and find the **Price chart** in **Holdings**. The chart defaults to **1s** and also offers **5s**, **15s** and **1m** candles. Scroll over the chart or use **+** and **−** to zoom. Drag to pan, hover for OHLC, and use **Back to live** to follow new candles.
 2. Select a different mint if you have more than one. Each mint has an independent directional profile and keeps running while you view another mint. Opening a trade review pauses that mint for up to 30 seconds or through settlement if you confirm.
 3. Synthetic buys get smaller as the price approaches **10×** launch. After the first near-peak, synthetic buying pressure drops at high prices. Graduation triggers at **6 net virtual SOL raised** above the **3 SOL** starting reserve and stays complete.
 
 Long decimals show four regular digits and a small fifth digit. A tiny price such as `0.000000003123` appears as `0.0₈3123`, where the subscript counts leading zeros after the decimal point. Hover a shortened amount to see its full value.
 
-Market history lives in the current browser session. Reloading starts fresh markets and keeps confirmed trades in local history. The feed labels simulated events and links settled trades to devnet Explorer.
+Market history lives in the current browser session. Reloading starts fresh markets and keeps confirmed trades in local history. **Activity** links settled trades to devnet Explorer.
 
 ## Phase 6 assisted deployment demo
 
@@ -74,16 +74,17 @@ The editable dataset is in [fixture.ts](src/core/trends/fixture.ts). Soly anchor
 ## Phase 7 holdings and reset check
 
 1. Sign in with the same Phantom account. Under **Holdings**, check the active token balances, reference portfolio value, and real available devnet SOL. Reference P&L shows SOL and a percentage using average cost with a launch-value basis for creator tokens. **Actual net SOL from confirmed trades** reports trade proceeds and costs after fees.
-2. Choose a demo token in **Holdings** and open the **Sell** tab under **Trade**. Pick **25%**, **50%**, **75%** or **100%**, or type a custom percentage such as `37.25`. Review the payout and fee. The treasury needs enough devnet SOL to cover the payout. Once a sale empties the position, its **Confirmed trades** entry and public transaction link stay visible.
-3. To save your current filters and start/stop choice, click **Save Monitor preferences** under **Settings**. Click **Reset demo**, then **Confirm demo reset**. Check that the demo's active positions, confirmed trades and deployment list clear. Wallet balances, settings and saved records are preserved.
+2. Choose a demo token in **Holdings** and open the **Sell** tab under **Trade**. Pick **25%**, **50%**, **75%** or **100%**, or type a custom percentage such as `37.25`. Review the payout and fee. The treasury needs enough devnet SOL to cover the payout. Once a sale empties the position, its receipt and public transaction link stay visible in **Activity**.
+3. To save your current filters and start/stop choice, click **Save Monitor preferences** under **Settings**. Click **Reset demo**, then **Confirm demo reset**. Check that the demo's active positions, deployment list and **This session** receipts clear. Wallet balances, settings and **All saved** receipts are preserved.
 
 Reset clears the tab’s positions, deployment list and visible confirmed trades. Closing the Soly tab and opening a new one starts an empty demo. Refreshing the same tab keeps its active deployment list and restarts the simulations. Browser session restore can bring back the original tab. Wallets, balances, preferences and confirmed records persist. A price drop leaves the position visible until confirmed sales empty it.
 
 ## SOLY dashboard
 
 - **Monitor** opens after Phantom sign-in. The feeds show the latest entries at the bottom. Scroll up to load older entries from this session or use **Jump to latest**. Choose **Deploy** on a trend to use the adjacent deployment pane. Expand a current-demo token under **Deployment receipts** for its Explorer links.
-- **Holdings** lets you switch tokens using the tabs above the chart or the Positions list. Use the arrow keys to switch between focused token tabs. **Bond graduated** appears above the selected token's chart after graduation. The **Buy** tab shows available SOL and the **Sell** tab shows available tokens. The tape uses generated participant aliases. Your settled trades appear under **Confirmed trades**.
-- **Settings** explains the devnet environment and demo data. It contains creator allocation, Monitor preferences, developer funding and demo reset. Use **Wallet** in the header for deposit instructions, withdrawals, the scrollable confirmed activity list, and disconnect.
+- **Holdings** lets you switch tokens using the tabs above the chart or the Positions list. Use the arrow keys to switch between focused token tabs. **Bond graduated** appears above the selected token's chart after graduation. The **Buy** tab shows available SOL and the **Sell** tab shows available tokens. The tape uses generated participant aliases.
+- **Activity** shows trade receipts and confirmed wallet movements. Trade receipts show SOL exchanged, the network fee and the net result. Select **All saved** to inspect an older receipt.
+- **Settings** groups Monitor and deployment preferences separately from the environment, developer funding and demo reset. Use **Wallet** in the header for deposit instructions, withdrawals and disconnect.
 
 The workspace keeps quotes, drafts, and market activity in the same browser session while you navigate. Each trade quote still expires after 30 seconds.
 

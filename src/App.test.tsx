@@ -7,10 +7,12 @@ import { createTrendMonitor, DEFAULT_TREND_FILTERS } from './core/trends/monitor
 test('the signed-out dashboard shows devnet and navigation while gating the signed-in workspace', () => {
   const html = renderToStaticMarkup(<App />)
 
-  expect(html).toMatch(/<h1 class="brand"><img[^>]*soly-mark\.svg[^>]*\/>SOLY<\/h1>/)
+  expect(html).toMatch(/<h1 class="brand" aria-label="SOLY"><img[^>]*soly-mark\.svg/)
+  expect(html).toContain('class="brand-wordmark"')
   expect(html).toContain('Solana devnet')
   expect(html).toContain('aria-label="Dashboard"')
   expect(html).toMatch(/disabled="" aria-current="page">.*Monitor<\/button>/)
+  expect(html).toMatch(/>Holdings<\/button>.*>Activity<\/button>.*>Settings<\/button>/)
   expect(html).toContain('Connect Phantom')
   expect(html).not.toContain('monitor-title')
   expect(html).not.toContain('Trend watchlist')

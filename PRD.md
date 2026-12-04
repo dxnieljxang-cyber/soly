@@ -1,6 +1,6 @@
 # Soly — MVP Product Requirements Document
 
-Version 1.8 | Classroom prototype | Backend-first implementation
+Version 1.9 | Classroom prototype | Backend-first implementation
 
 ## 1. Objective and scope
 Soly is a browser-based Solana devnet token deployment and asset management prototype. Demonstrate discovery of a synthetic Twitter trend, assisted deployment of a real SPL token, a dynamic simulated market, and real devnet asset exchanges at simulated prices. The MVP supports Level 1 (assisted deployment) only. Prioritize a reliable demonstration over production readiness.
@@ -48,9 +48,10 @@ Soly is a browser-based Solana devnet token deployment and asset management prot
 - Post-graduation edit dropdown is visual-only: image, description, X/Twitter, Telegram, website and save control. No image processing, persistent edits or metadata update transactions.
 
 ## 8. Dashboard and settings
-- Persistent navigation inspired by Discord and Notion: Monitor (landing), Holdings, Settings. No separate Deploy page. Use the SOLY wordmark, white three-square logo, terminal monospace typography and navy surfaces with pink and blue gradient accents. Show the beta version in the desktop sidebar. The global Wallet menu uses a white Solana mark and a compact, independently scrollable list of confirmed activity.
+- Persistent navigation inspired by Discord and Notion: Monitor (landing), Holdings, Activity, Settings. No separate Deploy page. Use a geometric terminal-style SOLY wordmark, white three-square logo, terminal monospace typography and navy surfaces with pink and blue gradient accents. Show the beta version in the desktop sidebar. The global Wallet menu uses a white Solana mark.
 - Fill the desktop Monitor workspace with the trend and activity feeds. Separate trend rows visually, color gains and losses, and load older activity automatically while scrolling up. Activity history covers the current session.
 - Put the selected token's chart and market tape in the wide Holdings column. Use keyboard-accessible tabs for active deployed tokens and synchronize them with Positions below Buy/Sell. Show **Bond graduated** above the chart when the selected token graduates. The tape uses generated participant aliases and remains separate from confirmed trades. Show available SOL when buying and available tokens when selling.
+- Activity shows confirmed trade receipts and wallet balance movements in separate sections. Each trade receipt shows the token amount, SOL exchanged, network fee, net proceeds or total paid, and the transaction link. Default to the current session's receipts and provide an explicit view of saved receipts.
 - Explain the demo data and devnet environment in Settings. Retain the network and funding instructions where the user connects or moves assets with Wallet. Keep treasury funding details in Developer settings.
 - Settings: basic functional inputs/toggles/save for filters, creator allocation and monitoring control; developer treasury public address/balance and funding instructions; reset demo. No advanced spending controls or agency selector required.
 - Reset: stop active simulations, resolve pending operations, clear active holdings display and synthetic data, restore preloaded trend dataset, begin new session. Preserve wallet keys, real balances, settings and real transaction records. Do not reverse transfers, burn tokens or pretend old assets disappeared on-chain. Warn that old assets remain and funds may need topping up.

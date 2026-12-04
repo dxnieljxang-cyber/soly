@@ -118,10 +118,17 @@ summary { font-weight: 500; }
   gap: .6rem;
   margin: 0;
   color: white;
-  font: 600 1.3rem/1.25 var(--mono);
-  letter-spacing: .055em;
 }
 .brand img { display: block; }
+.brand-wordmark {
+  display: block;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.5;
+  stroke-linecap: square;
+  stroke-linejoin: bevel;
+}
 .dashboard-wallet { display: flex; align-items: center; gap: .7rem; min-width: 0; }
 .network-badge {
   display: inline-flex;
@@ -204,24 +211,6 @@ summary { font-weight: 500; }
   scrollbar-color: #506782 #1b2a3e;
   scrollbar-width: thin;
 }
-.wallet-activity {
-  max-block-size: 12rem;
-  overflow: auto;
-  overscroll-behavior: contain;
-  border-block: 1px solid var(--divider);
-  font-size: .82rem;
-}
-.wallet-activity ul { list-style: none; margin: 0; padding: 0; }
-.wallet-activity li {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
-  align-items: baseline;
-  gap: .55rem;
-  padding: .55rem .35rem;
-}
-.wallet-activity li + li { border-block-start: 1px solid var(--divider); }
-.wallet-activity-amount { text-align: end; }
-.wallet-activity-amount small { display: block; color: var(--muted); }
 
 .dashboard-nav {
   position: sticky;
@@ -276,13 +265,41 @@ summary { font-weight: 500; }
 .panel h3, .wallet-sheet h3 { margin-block: 1rem .55rem; }
 .panel > h3:first-child { margin-top: 0; }
 .panel form label, .wallet-sheet form label { display: grid; gap: .35rem; }
-.panel-stack, .monitor-grid, .trade-grid, .settings-grid {
+.panel-stack, .monitor-grid, .trade-grid, .settings-grid, .activity-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   align-items: start;
   gap: var(--spacing);
 }
-.monitor-grid > *, .trade-grid > *, .settings-grid > * { min-width: 0; }
+.monitor-grid > *, .trade-grid > *, .settings-grid > *, .activity-grid > * { min-width: 0; }
+
+.activity-header, .receipt-heading, .receipt-meta, .allocation-controls, .settings-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem .85rem;
+}
+.activity-header, .receipt-heading { justify-content: space-between; }
+.activity-header { align-items: center; margin-bottom: .75rem; }
+.activity-header h3, .receipt-heading p { margin: 0; }
+.activity-header button, .activity-header select, .receipt-heading a { font-size: .82rem; }
+.receipt-heading { align-items: baseline; overflow-wrap: anywhere; }
+.ledger-list .receipt-row { padding-block: .75rem; }
+.receipt-row:last-child { padding-bottom: 0; }
+.receipt-meta { margin: .45rem 0 0; }
+.receipt-meta dd { font-size: .82rem; overflow-wrap: anywhere; }
+.activity-empty, .settings-grid p:not([role="status"]) { color: var(--muted); }
+
+.settings-grid .filter-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.settings-data { margin-block: .65rem; }
+.settings-data div {
+  display: grid;
+  grid-template-columns: minmax(0, 9rem) minmax(0, 1fr);
+  gap: .25rem .7rem;
+  padding-block: .5rem;
+  border-block-end: 1px solid var(--divider);
+}
+.settings-data dd { font-size: .89rem; overflow-wrap: anywhere; }
+.allocation-controls { align-items: end; }
 
 .dashboard[data-signed-in="false"] .dashboard-content {
   display: grid;
@@ -584,7 +601,7 @@ summary { font-weight: 500; }
   .monitor-grid .feed-frame { flex: 1; min-block-size: 0; }
   .monitor-grid .feed-viewport { flex: 1; min-block-size: 10rem; block-size: 0; }
   .monitor-side .deployment-panel { max-block-size: max(12rem, 44dvh); overflow: auto; }
-  .settings-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .settings-grid, .activity-grid { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
   .trade-grid {
     grid-template-columns: minmax(0, 1fr) minmax(15rem, 26%);
     grid-template-areas: "chart rail" "market-details rail";
@@ -611,16 +628,19 @@ summary { font-weight: 500; }
 @media (max-width: 28rem) {
   :root { --spacing: .7rem; --header-height: 3.5rem; }
   .dashboard-header { gap: .4rem; }
-  .brand { gap: .35rem; font-size: 1.08rem; }
+  .brand { gap: .35rem; }
   .brand img { width: 21px; height: 21px; }
+  .brand-wordmark { width: 58px; height: 19px; }
   .dashboard-wallet { gap: .35rem; }
   .network-badge { padding-inline: .4rem; gap: .33rem; }
   .wallet-menu > summary { padding-inline: .35rem; gap: .35rem; }
   .wallet-balance { padding-inline-start: .35rem; }
   .dashboard-nav button { flex: 1; justify-content: center; gap: .33rem; padding-inline: .3rem; font-size: .82rem; }
+  .dashboard-nav svg { display: none; }
   .dashboard-nav button[aria-current="page"]:enabled { padding-inline-start: calc(.3rem - 1px); }
   .filter-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .monitor-tools select { max-width: 14rem; }
+  .settings-data div { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 22rem) {
   .wallet-label {

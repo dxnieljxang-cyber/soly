@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import type { Address } from '@solana/kit'
+import { ActivityConsole } from './ActivityConsole'
 import { CompactNumber } from './CompactNumber'
 import { CreatorAllocationSetting } from './CreatorAllocationSetting'
 import { DashboardLayout } from './DashboardLayout'
@@ -8,11 +9,13 @@ import { HoldingsConsole } from './HoldingsConsole'
 import { MonitorPreferences, TrendActivity, TrendMonitor } from './TrendMonitor'
 import { DEVNET_RPC_URL, devnetExplorer, devnetRpc, WalletError } from './core/blockchain/network'
 import { walletWriteLock } from './core/blockchain/transaction'
-import { exportWallet, loadOrCreateAccount, readHistory, recordKey, saveHistory, type LocalAccount, type WalletRecord } from './core/storage/account'
+import { exportWallet, loadOrCreateAccount, readHistory, saveHistory, type LocalAccount, type WalletRecord } from './core/storage/account'
 import { readCreatorPercent, readMonitorSettings, saveMonitorSettings } from './core/storage/settings'
 import { readDeployments } from './core/storage/deployments'
 import { readDemoMints, writeDemoMints } from './core/storage/demo'
+import { readTrades, saveTrade } from './core/storage/trades'
 import { DEFAULT_CREATOR_PERCENT, type DeploymentReceipt } from './core/deployment/token'
+import type { TradeReceipt } from './core/settlement/trade'
 import { readBalances, readRecentActivity } from './core/wallet/activity'
 import { formatSol } from './core/wallet/amount'
 import { authenticatePhantom, getPhantom, requireCurrentAccount } from './core/wallet/phantom'
@@ -168,7 +171,7 @@ export function WalletConsole() {
         <section className="panel connect-panel" aria-labelledby="connect-title">
           <img className="connect-mark" src={`${import.meta.env.BASE_URL}soly-mark.svg`} width="40" height="40" alt="" />
           <h2 id="connect-title">Connect your wallet</h2>
-          <p>Sign in with Phantom to open Monitor, Holdings and Settings.</p>
+          <p>Sign in with Phantom to open your SOLY workspace.</p>
           <button type="button" className="button-primary" onClick={signIn} disabled={busy}>Connect Phantom</button>
           <p className="connect-warning">{DEVNET_WARNING}</p>
           {message && <p role="status">{message}</p>}
@@ -196,6 +199,9 @@ function AccountWallets({
   })
   const [balances, setBalances] = useState<Awaited<ReturnType<typeof readBalances>>>()
   const [history, setHistory] = useState<WalletRecord[]>([])
+  const [trades, setTrades] = useState<TradeReceipt[]>([])
+  const [tradesLoaded, setTradesLoaded] = useState(false)
+  const [tradeError, setTradeError] = useState('')
   const [balanceError, setBalanceError] = useState('')
   const [historyError, setHistoryError] = useState('')
   const [notice, setNotice] = useState('')
@@ -233,7 +239,22 @@ function AccountWallets({
     } catch {
       setDeploymentError('Soly could not read this account’s saved deployment receipts.')
     }
+    try {
+      setTrades(readTrades(window.localStorage, account.owner))
+      setTradesLoaded(true)
+    } catch {
+      setTradeError('Soly could not load the saved trades for this wallet.')
+    }
   }, [account.owner])
+
+  function recordTrade(receipt: TradeReceipt) {
+    setTrades(previous => [receipt, ...previous.filter(trade => trade.signature !== receipt.signature)])
+    try {
+      saveTrade(window.localStorage, account.owner, receipt)
+    } catch {
+      setTradeError('The trade finalized, but this browser could not save its receipt. Keep the transaction link.')
+    }
+  }
 
   function recordDeployment(receipt: DeploymentReceipt) {
     setDeployments(previous => [receipt, ...previous.filter(item => item.mint !== receipt.mint)])
@@ -340,7 +361,9 @@ function AccountWallets({
       try {
         setHistory(await saveHistory(window.localStorage, navigator.locks, account, [record]))
       } catch {
-        setHistoryError('Withdrawal confirmed. Local history could not be saved. Use the Explorer link to verify it.')
+        const warning = 'Withdrawal confirmed. Local history could not be saved. Use the Explorer link to verify it.'
+        setNotice(warning)
+        setHistoryError(warning)
       }
     } catch (error) {
       setNotice(errorText(error, 'The withdrawal could not be prepared. Check devnet connectivity and your inputs.'))
@@ -408,7 +431,7 @@ function AccountWallets({
         <p><a href={devnetExplorer('address', executionAddress)} target="_blank" rel="noreferrer">{executionAddress}</a></p>
         <button type="button" onClick={() => copyAddress(executionAddress)}>Copy execution address</button>
         <p>To deposit, switch Phantom to Solana Devnet and send devnet SOL to this address. Then refresh to load the confirmed deposit.</p>
-        <p><button type="button" disabled={refreshing} onClick={refresh}>Refresh balances and history</button></p>
+        <p><button type="button" disabled={refreshing} onClick={refresh}>Refresh balance</button></p>
         {balanceError && <p role="status">{balanceError}</p>}
         <form onSubmit={submitWithdrawal}>
           <h3>Withdraw devnet SOL</h3>
@@ -418,29 +441,6 @@ function AccountWallets({
         </form>
         {notice && <p role="status">{notice}</p>}
         {signature && <p><a href={devnetExplorer('tx', signature)} target="_blank" rel="noreferrer">View withdrawal on devnet Explorer</a></p>}
-        <h3 id="wallet-activity-title">Confirmed activity</h3>
-        {historyError && <p role="status">{historyError}</p>}
-        {history.length === 0 ? <p>No confirmed activity.</p> : (
-          <div className="wallet-activity" role="region" tabIndex={0} aria-labelledby="wallet-activity-title">
-            <ul>{history.map(record => {
-              const change = BigInt(record.change)
-              const label = record.wallet === executionAddress ? 'Execution' : 'Treasury'
-              return (
-                <li key={recordKey(record)}>
-                  <span>{label}</span>
-                  <span className="wallet-activity-amount">
-                    <span className={change > 0n ? 'pnl-positive' : change < 0n ? 'pnl-negative' : undefined}>
-                      {change > 0n ? '+' : ''}<CompactNumber value={formatSol(change)} /> SOL
-                    </span>
-                    {record.fee !== '0' && <small>Fee <CompactNumber value={formatSol(BigInt(record.fee))} /> SOL</small>}
-                  </span>
-                  <a href={devnetExplorer('tx', record.signature)} target="_blank" rel="noreferrer"
-                    aria-label={`View ${label.toLowerCase()} transaction on Explorer`}>Explorer</a>
-                </li>
-              )
-            })}</ul>
-          </div>
-        )}
       </section>
     </details>
   )
@@ -456,40 +456,54 @@ function AccountWallets({
           <TrendActivity key={demoVersion} monitor={monitor} />
         </div>
       </div>,
-      Holdings: <HoldingsConsole account={account} tokens={demoTokens} executionSol={balances?.execution}
-        requireCurrent={requireCurrent} refreshWallet={refresh} onTradeBusy={setTrading} />,
+      Holdings: <HoldingsConsole account={account} tokens={demoTokens} trades={trades} historyLoaded={tradesLoaded} executionSol={balances?.execution}
+        requireCurrent={requireCurrent} refreshWallet={refresh} onTradeBusy={setTrading} onTradeSettled={recordTrade} />,
+      Activity: <ActivityConsole key={demoVersion} trades={trades} deployments={deployments} sessionMints={demoMints}
+        walletHistory={history} executionAddress={executionAddress} tradeError={tradeError} walletError={historyError}
+        refreshing={refreshing} onRefresh={refresh} />,
       Settings: <section aria-labelledby="settings-title">
         <h2 id="settings-title" className="workspace-title">Settings</h2>
         {settingsStatus && <p role="status">{settingsStatus}</p>}
         <div className="settings-grid">
-          <section className="panel" aria-labelledby="environment-title">
-            <h3 id="environment-title">Beta environment</h3>
-            <p>Wallet transfers and token deployments use Solana devnet. Trend counts, market prices, and market tape entries are generated for this demo. Tape participant IDs are illustrative.</p>
-            <p>Trade quotes use the market model. Confirmed trades transfer devnet SOL and tokens between your execution wallet and the treasury.</p>
-          </section>
-          <MonitorPreferences monitor={monitor} filters={filters} setFilters={setFilters} save={saveMonitorPreferences} />
-          <section className="panel" aria-labelledby="deployment-settings-title">
-            <h3 id="deployment-settings-title">Deployment</h3>
-            <CreatorAllocationSetting owner={account.owner} value={creatorPercent} requireCurrent={requireCurrent} onSave={setCreatorPercent} />
-          </section>
-          <details className="panel">
-            <summary>Developer settings</summary>
-            <h3>Treasury wallet · {balances ? <><CompactNumber value={formatSol(balances.treasury)} /> SOL</> : 'Balance unavailable'}</h3>
-            <p><a href={devnetExplorer('address', treasuryAddress)} target="_blank" rel="noreferrer">{treasuryAddress}</a></p>
-            <button type="button" onClick={() => copyAddress(treasuryAddress, setDeveloperNotice)}>Copy treasury address</button>
-            <p>For sales, send devnet SOL to this address to fund the treasury.</p>
-            <p>RPC endpoint <code>{DEVNET_RPC_URL}</code></p>
-            <button type="button" onClick={downloadExecutionKey}>Export execution private key</button>
-            {developerNotice && <p role="status">{developerNotice}</p>}
-          </details>
-          <section className="panel" aria-labelledby="reset-title">
-            <h3 id="reset-title">Demo session</h3>
-            {showResetReview ? <>
-              <p>Reset clears the current demo’s positions, deployment list and activity. Your devnet assets and confirmed records are kept. You may need to top up devnet SOL for the next demo.</p>
-              <button type="button" className="button-danger" disabled={resetDisabled} onClick={() => void confirmReset()}>Confirm demo reset</button>
-              {' '}<button type="button" disabled={resetting} onClick={() => setShowResetReview(false)}>Cancel reset</button>
-            </> : <button type="button" disabled={resetDisabled} onClick={() => setShowResetReview(true)}>Reset demo</button>}
-          </section>
+          <div className="panel-stack">
+            <MonitorPreferences monitor={monitor} filters={filters} setFilters={setFilters} save={saveMonitorPreferences} />
+            <section className="panel" aria-labelledby="deployment-settings-title">
+              <h3 id="deployment-settings-title">Deployment</h3>
+              <CreatorAllocationSetting owner={account.owner} value={creatorPercent} requireCurrent={requireCurrent} onSave={setCreatorPercent} />
+            </section>
+          </div>
+          <div className="panel-stack">
+            <section className="panel" aria-labelledby="environment-title">
+              <h3 id="environment-title">Beta environment</h3>
+              <dl className="settings-data">
+                <div><dt>Network</dt><dd>Solana devnet</dd></div>
+                <div><dt>Market and trends</dt><dd>Simulated</dd></div>
+              </dl>
+              <p>Market tape participants are illustrative. Confirmed trades transfer devnet SOL and tokens between your execution wallet and the treasury.</p>
+            </section>
+            <details className="panel developer-settings">
+              <summary>Developer settings</summary>
+              <dl className="settings-data">
+                <div><dt>Treasury balance</dt><dd>{balances ? <><CompactNumber value={formatSol(balances.treasury)} /> SOL</> : 'Unavailable'}</dd></div>
+                <div><dt>Treasury address</dt><dd><a href={devnetExplorer('address', treasuryAddress)} target="_blank" rel="noreferrer">{treasuryAddress}</a></dd></div>
+                <div><dt>RPC endpoint</dt><dd><code>{DEVNET_RPC_URL}</code></dd></div>
+              </dl>
+              <p>Fund the treasury with devnet SOL so it can pay out sales.</p>
+              <div className="settings-actions">
+                <button type="button" onClick={() => copyAddress(treasuryAddress, setDeveloperNotice)}>Copy treasury address</button>
+                <button type="button" onClick={downloadExecutionKey}>Export execution private key</button>
+              </div>
+              {developerNotice && <p role="status">{developerNotice}</p>}
+            </details>
+            <section className="panel" aria-labelledby="reset-title">
+              <h3 id="reset-title">Demo session</h3>
+              <p>Clear the current session’s positions, deployment list and Monitor activity. Saved receipts and devnet assets are preserved.</p>
+              {showResetReview ? <div className="settings-actions">
+                <button type="button" className="button-danger" disabled={resetDisabled} onClick={() => void confirmReset()}>Confirm demo reset</button>
+                <button type="button" disabled={resetting} onClick={() => setShowResetReview(false)}>Cancel reset</button>
+              </div> : <button type="button" disabled={resetDisabled} onClick={() => setShowResetReview(true)}>Reset demo</button>}
+            </section>
+          </div>
         </div>
       </section>,
     }} />
