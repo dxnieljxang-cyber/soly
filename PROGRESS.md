@@ -251,3 +251,7 @@ Holdings has a tab strip for active deployed tokens. Tabs, Positions, the select
 Activity sits between Holdings and Settings. It shows confirmed trade receipts and wallet movements, including token and SOL amounts, network fees, net proceeds or total paid, and Explorer links. The trade list defaults to **This session**. **All saved** shows receipts retained across resets. Settings groups Monitor and deployment preferences separately from the environment, developer funding and reset. The three-square icon now sits beside a custom geometric SOLY wordmark.
 
 `npm run typecheck`, `npm test` (63 tests in 14 files), and `npm run build` passed. Vite retains its existing chunk-size warning. Isolated Chrome verified Activity on desktop and at 320px, the trade receipt and net SOL after a mocked sellout, wallet movement timestamps and links, the saved receipt filter, reset, a fresh tab, saving creator allocation, developer funding controls and the production preview. No transaction was broadcast. The live funded check and GitHub Pages publishing remain open.
+
+### Holdings tab polish · 2026-12-04
+
+The token strip uses evenly sized, rounded tabs, a deeper background, and a selected tab that connects visually to the chart. Tickers have separate labels and long names truncate within the tab. TypeScript, all 63 tests, and the production build passed. Isolated Chrome checked spacing at 1440px, long-name truncation and horizontal scrolling at 320px, and that keyboard selection brings the active tab into view. No transaction was broadcast.
