@@ -295,3 +295,9 @@ Chrome reproduced a 22 px chart jump when the cursor crossed between candles and
 - `npm run typecheck`, `npm test` (65 tests in 14 files), and `npm run build` passed. The production preview rendered under `/soly/`. The existing Vite chunk-size warning remains.
 - Isolated Chrome covered Phantom gating and reconnect, execution and treasury address copy, key export confirmation, withdrawal validation and mocked confirmation, trend filters and activity scrolling, saved monitoring and creator allocation, deployment review and timer success and failure, token selection, chart intervals and navigation, market activity during a balance outage, simulated graduation, buy and sell-all, P&L, transaction receipts, wallet movement refresh, reset, tab isolation, desktop and mobile layouts, and saved themes. No real transaction was broadcast in these checks.
 - Live devnet returned the previously shared withdrawal, mint, buy, and sell as finalized. Unsigned simulations passed for metadata deployment, buy, and sell. The first sell simulation request was rate limited and passed on retry. A fresh funded run was blocked by HTTP 410 from the public devnet faucet. GitHub Pages publishing remains paused.
+
+### GitHub release checkpoint · 2026-12-04
+
+Application commit `a292566` includes the stable chart hover, wallet movement refresh and reset filter, and independent market startup. The release source branch is `codex/phase-9`. The matching deployment branch commit is `9e61fff` on `gh-pages`.
+
+`npm run typecheck`, `npm test` (65 in 14 files), and `npm run build` passed. The production preview returned HTTP 200 for the HTML, JavaScript, CSS, and logo under `/soly/`. GitHub reports a private repository with Pages disabled. To publish on an eligible plan or with a public repository, select **Deploy from a branch**, `gh-pages`, **/(root)** under Settings → Pages.
