@@ -57,6 +57,8 @@ The execution wallet pays the network fee. The treasury needs real devnet SOL fo
 2. Select a different mint if you have more than one. Each mint has an independent directional profile and keeps running while you view another mint. Opening a trade review pauses that mint for up to 30 seconds or through settlement if you confirm.
 3. Synthetic buys get smaller as the price approaches **10×** launch. After the first near-peak, synthetic buying pressure drops at high prices. Graduation triggers at **6 net virtual SOL raised** above the **3 SOL** starting reserve and stays complete.
 
+Long decimals show four regular digits and a small fifth digit. A tiny price such as `0.000000003123` appears as `0.0₈3123`, where the subscript counts leading zeros after the decimal point. Hover a shortened amount to see its full value.
+
 Market history lives in the current browser session. Reloading starts fresh markets and keeps confirmed trades in local history. The feed labels simulated events and links settled trades to devnet Explorer.
 
 ## Phase 6 assisted deployment demo

@@ -100,6 +100,8 @@ fieldset { min-inline-size: 0; }
 .position-stats dd + dt { margin-top: 0; }
 .pnl-positive { color: #13704a; }
 .pnl-negative { color: #b42318; }
+.compact-number { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.compact-number sub { font-size: .72em; }
 .trade-tabs, .trade-presets { display: flex; flex-wrap: wrap; gap: .3rem; }
 .trade-tabs { border-bottom: 1px solid var(--line); }
 .trade-tabs button { flex: 1; padding: .45rem; border: 0; border-bottom: 2px solid transparent; background: transparent; }

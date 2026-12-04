@@ -54,7 +54,3 @@ export function priceInSol(reserves: Reserves) {
   // Only prices drawn on the chart use floating point. Executable amounts use quoteCurve.
   return Number(reserves.sol) / 1_000_000_000 / (Number(reserves.tokens) / Number(TOKEN_SCALE))
 }
-
-export function formatPrice(price: number) {
-  return price < 1e-12 ? price.toExponential(3) : price.toLocaleString('en-US', { maximumFractionDigits: 12 })
-}

@@ -211,3 +211,9 @@ The user replaced the 10× hard cap with a soft target. Synthetic buys taper as 
 The chart uses device pixel density, narrower candles, labeled time and SOL price axes, pointer-centered wheel zoom, zoom buttons and drag panning. Positions and reference portfolio P&L show signed percentages with gain and loss colors. Buy and Sell use keyboard-accessible tabs. The Sell tab offers 25%, 50%, 75% and 100% presets and accepts custom percentages to two decimal places.
 
 `npm run typecheck`, `npm test` (59 passed in 13 files), and `npm run build` passed. Vite retains its existing bundle size warning. Isolated Chrome at 2× density verified the canvas resolution, thin bars, axis labels, wheel zoom in both directions, interval changes, drag panning, green/red P&L, tab keyboard navigation, and a 37.25% sell quote. It also verified the 100% preset with mocked settlement and reset. The funded dashboard check remains open.
+
+### Compact decimals · 2026-12-03
+
+Long amounts use four regular decimal places and a subscript fifth digit. Tiny prices and amounts show a leading-zero count and up to four significant digits. The formatting applies to chart labels, price readouts, holdings, wallet figures and trade/deployment amounts. Shortened HTML values reveal the full number on hover. Quote and settlement precision is preserved.
+
+`npm run typecheck`, `npm test` (62 passed in 14 files), and `npm run build` passed. Isolated Chrome verified the wallet example `305.6928₃`, launch price `0.0₈3`, compact chart axes and candle readouts, and the exact fee tooltip while reviewing a mocked trade. The funded dashboard check remains open.

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Address } from '@solana/kit'
+import { CompactNumber } from './CompactNumber'
 import { TradeConsole } from './TradeConsole'
 import { devnetExplorer, devnetRpc, WalletError } from './core/blockchain/network'
 import type { DeploymentReceipt } from './core/deployment/token'
@@ -21,7 +22,7 @@ interface Props {
   onTradeBusy: (busy: boolean) => void
 }
 
-const sol = (amount: bigint | null | undefined) => amount == null ? 'Unavailable' : `${formatSol(amount)} SOL`
+const sol = (amount: bigint | null | undefined) => amount == null ? 'Unavailable' : <><CompactNumber value={formatSol(amount)} /> SOL</>
 
 function Pnl({ amount, basis }: { amount: bigint | null; basis: bigint | null }) {
   if (amount === null) return 'Unavailable'
@@ -172,7 +173,7 @@ export function HoldingsConsole({ account, tokens, executionSol, requireCurrent,
                   {token.name} ({token.ticker})
                 </button>
                 <dl className="position-stats">
-                  <dt>Tokens</dt><dd>{amount === undefined ? 'Unavailable' : formatTokens(amount)}</dd>
+                  <dt>Tokens</dt><dd>{amount === undefined ? 'Unavailable' : <CompactNumber value={formatTokens(amount)} />}</dd>
                   <dt>Est. value</dt><dd>{sol(performance.value)}</dd>
                   <dt>Open P&amp;L</dt><dd><Pnl amount={performance.unrealized} basis={performance.basis} /></dd>
                 </dl>
@@ -189,7 +190,7 @@ export function HoldingsConsole({ account, tokens, executionSol, requireCurrent,
           {demoTrades.some(trade => trade.signature === lastSettlement) && <p role="status">Trade finalized. Soly verified both transfers and the network fee.</p>}
           {historyError && <p role="status">{historyError}</p>}
           {demoTrades.length === 0 ? <p>No confirmed trades in this demo.</p> : <ul>{demoTrades.map(trade => <li key={trade.signature}>
-            {trade.direction === 'buy' ? 'Buy' : 'Sell'} · {formatTokens(BigInt(trade.tokenAmount))} {demoTickers.get(trade.mint)}
+            {trade.direction === 'buy' ? 'Buy' : 'Sell'} · <CompactNumber value={formatTokens(BigInt(trade.tokenAmount))} /> {demoTickers.get(trade.mint)}
             {' · '}{sol(BigInt(trade.solAmount))} · Fee {sol(BigInt(trade.fee))}
             {' · '}<a href={devnetExplorer('tx', trade.signature)} target="_blank" rel="noreferrer">Transaction</a>
           </li>)}</ul>}

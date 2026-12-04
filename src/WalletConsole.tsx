@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import type { Address } from '@solana/kit'
+import { CompactNumber } from './CompactNumber'
 import { CreatorAllocationSetting } from './CreatorAllocationSetting'
 import { DashboardLayout } from './DashboardLayout'
 import { DeploymentConsole, type DeploymentSelection } from './DeploymentConsole'
@@ -391,7 +392,7 @@ function AccountWallets({
       event.currentTarget.open = false
       event.currentTarget.querySelector('summary')?.focus()
     }}>
-      <summary>Wallet · {balances ? `${formatSol(balances.execution)} SOL` : 'Balance unavailable'}</summary>
+      <summary>Wallet · {balances ? <><CompactNumber value={formatSol(balances.execution)} /> SOL</> : 'Balance unavailable'}</summary>
       <section className="wallet-sheet" aria-labelledby="wallet-title">
         <h2 id="wallet-title">Wallet</h2>
         <p>{DEVNET_WARNING}</p>
@@ -415,8 +416,8 @@ function AccountWallets({
         {history.length === 0 ? <p>No confirmed SOL balance changes loaded.</p> : (
           <ul>{history.map(record => (
             <li key={recordKey(record)}>
-              {record.wallet === executionAddress ? 'Execution' : 'Treasury'} · {formatSol(BigInt(record.change))} SOL net
-              {record.fee !== '0' && ` · ${formatSol(BigInt(record.fee))} SOL network fee included`}
+              {record.wallet === executionAddress ? 'Execution' : 'Treasury'} · <CompactNumber value={formatSol(BigInt(record.change))} /> SOL net
+              {record.fee !== '0' && <> · <CompactNumber value={formatSol(BigInt(record.fee))} /> SOL network fee included</>}
               {' · '}<a href={devnetExplorer('tx', record.signature)} target="_blank" rel="noreferrer">View transaction</a>
             </li>
           ))}</ul>
@@ -449,7 +450,7 @@ function AccountWallets({
           </section>
           <details className="panel">
             <summary>Developer settings</summary>
-            <h3>Treasury wallet · {balances ? `${formatSol(balances.treasury)} SOL` : 'Balance unavailable'}</h3>
+            <h3>Treasury wallet · {balances ? <><CompactNumber value={formatSol(balances.treasury)} /> SOL</> : 'Balance unavailable'}</h3>
             <p><a href={devnetExplorer('address', treasuryAddress)} target="_blank" rel="noreferrer">{treasuryAddress}</a></p>
             <button type="button" onClick={() => copyAddress(treasuryAddress, setDeveloperNotice)}>Copy treasury address</button>
             <p>For sales, send devnet SOL to this address to fund the treasury.</p>

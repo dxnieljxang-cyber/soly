@@ -1,7 +1,8 @@
 import { useCallback, useSyncExternalStore } from 'react'
+import { CompactNumber } from './CompactNumber'
 import { PriceChart } from './PriceChart'
 import { devnetExplorer } from './core/blockchain/network'
-import { formatPrice, formatTokens } from './core/market/curve'
+import { formatTokens } from './core/market/curve'
 import { marketMetrics, sessionMarkets } from './core/market/runtime'
 import { formatSol } from './core/wallet/amount'
 
@@ -17,11 +18,11 @@ export function MarketPreview({ market, ticker }: { market: string; ticker: stri
       <h4 id="market-preview-title">Simulated market</h4>
       <PriceChart key={market} candles={snapshot.candles} />
       <dl className="metric-grid">
-        <div><dt>Price</dt><dd>{formatPrice(price)} SOL per {ticker}</dd></div>
-        <div><dt>Implied market cap</dt><dd>{formatSol(marketCapLamports)} SOL</dd></div>
-        <div><dt>Virtual liquidity</dt><dd>{formatSol(liquidityLamports)} SOL</dd></div>
-        <div><dt>Session volume</dt><dd>{formatSol(snapshot.volume)} SOL across {snapshot.tradeCount} trades</dd></div>
-        <div><dt>Virtual reserves</dt><dd>{formatSol(snapshot.reserves.sol)} SOL · {formatTokens(snapshot.reserves.tokens)} {ticker}</dd></div>
+        <div><dt>Price</dt><dd><CompactNumber value={price} /> SOL per {ticker}</dd></div>
+        <div><dt>Implied market cap</dt><dd><CompactNumber value={formatSol(marketCapLamports)} /> SOL</dd></div>
+        <div><dt>Virtual liquidity</dt><dd><CompactNumber value={formatSol(liquidityLamports)} /> SOL</dd></div>
+        <div><dt>Session volume</dt><dd><CompactNumber value={formatSol(snapshot.volume)} /> SOL across {snapshot.tradeCount} trades</dd></div>
+        <div><dt>Virtual reserves</dt><dd><CompactNumber value={formatSol(snapshot.reserves.sol)} /> SOL · <CompactNumber value={formatTokens(snapshot.reserves.tokens)} /> {ticker}</dd></div>
         <div><dt>Simulation profile</dt><dd>{snapshot.profile}</dd></div>
       </dl>
       <p><label>Graduation <progress value={progress} max={100} /> {progress.toFixed(2)}%</label></p>
@@ -44,7 +45,7 @@ export function MarketPreview({ market, ticker }: { market: string; ticker: stri
       {snapshot.events.length === 0 ? <p>Waiting for the first trade.</p> : (
         <ul>{snapshot.events.slice(-6).reverse().map(event => (
           <li key={event.sequence}>
-            {event.source === 'simulated' ? 'Simulated' : 'Settled on devnet'} {event.quote.direction} · {formatTokens(event.quote.tokenAmount)} {ticker} · {formatSol(event.quote.solAmount)} SOL
+            {event.source === 'simulated' ? 'Simulated' : 'Settled on devnet'} {event.quote.direction} · <CompactNumber value={formatTokens(event.quote.tokenAmount)} /> {ticker} · <CompactNumber value={formatSol(event.quote.solAmount)} /> SOL
             {event.source === 'settled' && <> · <a href={devnetExplorer('tx', event.signature)} target="_blank" rel="noreferrer">Transaction</a></>}
           </li>
         ))}</ul>

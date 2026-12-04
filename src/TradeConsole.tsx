@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
+import { CompactNumber } from './CompactNumber'
 import { MarketPreview } from './MarketPreview'
 import { assertDevnet, devnetExplorer, devnetRpc, WalletError } from './core/blockchain/network'
 import type { DeploymentReceipt } from './core/deployment/token'
@@ -177,9 +178,9 @@ function TradePanel({ token, account, requireCurrent, refreshWallet, busy, setBu
     <>
       <dl>
         <dt>Execution balance</dt>
-        <dd>{balances ? `${formatSol(balances.executionSol)} SOL · ${formatTokens(balances.executionTokens)} ${token.ticker}` : 'Unavailable'}</dd>
+        <dd>{balances ? <><CompactNumber value={formatSol(balances.executionSol)} /> SOL · <CompactNumber value={formatTokens(balances.executionTokens)} /> {token.ticker}</> : 'Unavailable'}</dd>
         <dt>Treasury balance</dt>
-        <dd>{balances ? `${formatSol(balances.treasurySol)} SOL · ${formatTokens(balances.treasuryTokens)} ${token.ticker}` : 'Unavailable'}</dd>
+        <dd>{balances ? <><CompactNumber value={formatSol(balances.treasurySol)} /> SOL · <CompactNumber value={formatTokens(balances.treasuryTokens)} /> {token.ticker}</> : 'Unavailable'}</dd>
       </dl>
       {balanceError && <p role="status">{balanceError}</p>}
       <p><button type="button" disabled={busy || !!prepared} onClick={refreshBalances}>Refresh trade balances</button></p>
@@ -201,10 +202,12 @@ function TradePanel({ token, account, requireCurrent, refreshWallet, busy, setBu
       <div role="tabpanel" id={`${tabId}-order`} aria-labelledby={`${tabId}-${direction}`}>
       {prepared ? (
         <>
-          <p>{prepared.quote.direction === 'buy'
-            ? `Pay ${formatSol(prepared.quote.solAmount)} SOL and receive ${formatTokens(prepared.quote.tokenAmount)} ${token.ticker}.`
-            : `Sell ${formatTokens(prepared.quote.tokenAmount)} ${token.ticker} and receive ${formatSol(prepared.quote.solAmount)} SOL.`}</p>
-          <p>Network fee {formatSol(prepared.fee)} SOL · Estimated price impact {(Number(prepared.quote.priceImpactBps) / 100).toFixed(2)}%</p>
+          {prepared.quote.direction === 'buy' ? (
+            <p>Pay <CompactNumber value={formatSol(prepared.quote.solAmount)} /> SOL and receive <CompactNumber value={formatTokens(prepared.quote.tokenAmount)} /> {token.ticker}.</p>
+          ) : (
+            <p>Sell <CompactNumber value={formatTokens(prepared.quote.tokenAmount)} /> {token.ticker} and receive <CompactNumber value={formatSol(prepared.quote.solAmount)} /> SOL.</p>
+          )}
+          <p>Network fee <CompactNumber value={formatSol(prepared.fee)} /> SOL · Estimated price impact {(Number(prepared.quote.priceImpactBps) / 100).toFixed(2)}%</p>
           <p>Quote held for 30 seconds.</p>
           <button type="button" onClick={confirmTrade} disabled={busy || blocked}>Confirm {prepared.quote.direction}</button>
           {' '}<button type="button" onClick={clearReview} disabled={busy}>Cancel quote</button>

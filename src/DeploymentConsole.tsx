@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { CompactNumber } from './CompactNumber'
 import { devnetExplorer, devnetRpc, WalletError } from './core/blockchain/network'
 import {
   deployToken, quoteDeployment, TOKEN_DECIMALS, TOKEN_SUPPLY, validateTokenDraft,
@@ -80,10 +81,10 @@ export function DeploymentConsole({ selectedTrend, receipts, readError, onDeploy
               <dd>{displayDuration(receipt.durationMs)}</dd>
             </>}
             <dt>Network fee</dt>
-            <dd>{formatSol(BigInt(receipt.fee))} SOL</dd>
+            <dd><CompactNumber value={formatSol(BigInt(receipt.fee))} /> SOL</dd>
             {receipt.totalCost && <>
               <dt>Total deployment cost</dt>
-              <dd>{formatSol(BigInt(receipt.totalCost))} devnet SOL</dd>
+              <dd><CompactNumber value={formatSol(BigInt(receipt.totalCost))} /> devnet SOL</dd>
             </>}
           </dl>
           <p><a href={devnetExplorer('tx', receipt.signature)} target="_blank" rel="noreferrer">View confirmed deployment signature</a></p>
@@ -196,8 +197,8 @@ function AssistedDeploymentForm({
         <>
           <p><strong>{quote.plan.name} ({quote.plan.ticker})</strong></p>
           <p>Creator allocation {displayTokens(quote.plan.creatorAmount)} tokens. Treasury allocation {displayTokens(quote.plan.treasuryAmount)} tokens. Supply {displayTokens(TOKEN_SUPPLY)} tokens with {TOKEN_DECIMALS} decimals.</p>
-          <p>Estimated cost {formatSol(quote.totalCost)} devnet SOL.</p>
-          <p>Account funding {formatSol(quote.accountFunding)} SOL · Metaplex fee {formatSol(quote.metadataFee)} SOL · Network fee {formatSol(quote.fee)} SOL</p>
+          <p>Estimated cost <CompactNumber value={formatSol(quote.totalCost)} /> devnet SOL.</p>
+          <p>Account funding <CompactNumber value={formatSol(quote.accountFunding)} /> SOL · Metaplex fee <CompactNumber value={formatSol(quote.metadataFee)} /> SOL · Network fee <CompactNumber value={formatSol(quote.fee)} /> SOL</p>
           <button type="button" onClick={confirmDeployment} disabled={busy}>Confirm devnet deployment</button>
           {' '}<button type="button" onClick={() => setQuote(undefined)} disabled={busy}>Edit details</button>
         </>

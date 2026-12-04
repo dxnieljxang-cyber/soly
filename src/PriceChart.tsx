@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
 import { aggregateCandles, CANDLE_INTERVAL_MS, CHART_INTERVALS, chartWindow, DEFAULT_VISIBLE_SLOTS, zoomChart, type Candle } from './core/market/candles'
-import { formatPrice } from './core/market/curve'
+import { CompactNumber } from './CompactNumber'
+import { compactDecimalText } from './core/format/decimal'
 
 const clockTime = new Intl.DateTimeFormat(undefined, { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false })
 const chartBottomMargin = 45
@@ -71,7 +72,7 @@ function drawChart(
   for (let index = 0; index <= 4; index += 1) {
     const price = floor + (ceiling - floor) * (index / 4)
     const level = y(price)
-    context.fillText(formatPrice(price), right + 5, level + 4, width - right - 22)
+    context.fillText(compactDecimalText(price), right + 5, level + 4, width - right - 22)
     if (index === 0) continue
     context.beginPath()
     context.moveTo(left, level)
@@ -242,7 +243,7 @@ export function PriceChart({ candles }: { candles: readonly Candle[] }) {
         <span id="market-chart-help">Scroll to zoom, drag to pan, or hover for candle values.</span>
         {series.length > 0 && <div>{clockTime.format(viewport.start)}–{clockTime.format(viewport.end)} · SOL per token</div>}
         {readout ? <div>
-          {clockTime.format(readout.time)} · Open {formatPrice(readout.open)} · High {formatPrice(readout.high)} · Low {formatPrice(readout.low)} · Close {formatPrice(readout.close)}
+          {clockTime.format(readout.time)} · Open <CompactNumber value={readout.open} /> · High <CompactNumber value={readout.high} /> · Low <CompactNumber value={readout.low} /> · Close <CompactNumber value={readout.close} />
         </div> : <div>{series.length ? 'No trades in this interval.' : 'Waiting for the first candle.'}</div>}
       </figcaption>
     </figure>
