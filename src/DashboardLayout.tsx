@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { version } from '../package.json'
 import discordMark from './assets/discord.svg'
+import solyWordmark from './assets/soly-dot-matrix.svg'
 import telegramMark from './assets/telegram.svg'
+import { DashboardThemeContext, dashboardThemes, readDashboardTheme, saveDashboardTheme } from './dashboardTheme'
+import './dashboardThemes.css'
 import './dashboard.css'
 
 const pages = ['Monitor', 'Holdings', 'Activity', 'Settings'] as const
@@ -20,6 +23,7 @@ export function DashboardLayout({ wallet, panes, signedOut }: {
   signedOut?: ReactNode
 }) {
   const [page, setPage] = useState<Page>('Monitor')
+  const [theme, setTheme] = useState(readDashboardTheme)
   const main = useRef<HTMLElement>(null)
   const navigationRequested = useRef(false)
 
@@ -27,6 +31,13 @@ export function DashboardLayout({ wallet, panes, signedOut }: {
     if (next === page) return
     navigationRequested.current = true
     setPage(next)
+  }
+
+  function changeTheme(value: string) {
+    const selectedTheme = dashboardThemes.find(option => option === value)
+    if (!selectedTheme) return
+    setTheme(selectedTheme)
+    saveDashboardTheme(selectedTheme)
   }
 
   useEffect(() => {
@@ -37,36 +48,44 @@ export function DashboardLayout({ wallet, panes, signedOut }: {
   }, [page])
 
   return (
-    <div className="dashboard" data-signed-in={Boolean(panes)}>
-      <a className="skip-link" href="#workspace">Skip to workspace</a>
-      <header className="dashboard-header">
-        <h1 className="brand" aria-label="SOLY">
-          <img src={mark} width="26" height="26" alt="" />
-          <svg className="brand-wordmark" width="69" height="22" viewBox="0 0 71 22" aria-hidden="true">
-            <path d="M14 3H5L2 6v3l2 2h8l2 2v3l-3 3H2M22 3h8l3 3v10l-3 3h-8l-3-3V6zM39 3v16h12M56 3v4l6 6 6-6V3m-6 10v6" />
-          </svg>
-        </h1>
-        <div className="dashboard-wallet">{panes ? wallet : <span className="network-badge">Solana devnet</span>}</div>
-      </header>
-      <nav className="dashboard-nav" aria-label="Dashboard">
-        {pages.map(item => (
-          <button type="button" key={item} disabled={!panes} aria-current={page === item ? 'page' : undefined}
-            onClick={() => navigate(item)}>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d={navPaths[item]} /></svg>
-            {item}
-          </button>
-        ))}
-        <div className="dashboard-footer">
-          <div className="dashboard-socials" aria-hidden="true">
-            <img src={discordMark} width="17" height="17" alt="" />
-            <img src={telegramMark} width="16" height="16" alt="" />
+    <DashboardThemeContext.Provider value={theme}>
+      <div className="dashboard" data-signed-in={Boolean(panes)} data-theme={theme}>
+        <a className="skip-link" href="#workspace">Skip to workspace</a>
+        <header className="dashboard-header">
+          <h1 className="brand" aria-label="SOLY">
+            <img className="brand-mark" src={mark} width="26" height="26" alt="" />
+            <img className="brand-wordmark" src={solyWordmark} width="76" height="23" alt="" />
+          </h1>
+          <div className="dashboard-wallet">
+            <label className="theme-picker">
+              <span>Theme</span>
+              <select aria-label="Color theme" value={theme} onChange={event => changeTheme(event.target.value)}>
+                {dashboardThemes.map(option => <option key={option}>{option}</option>)}
+              </select>
+            </label>
+            {panes ? wallet : <span className="network-badge">Solana devnet</span>}
           </div>
-          <small className="dashboard-version">v{version} beta</small>
-        </div>
-      </nav>
-      <main id="workspace" className="dashboard-content" ref={main} tabIndex={-1} aria-label={panes ? page : 'Sign in'}>
-        {panes ? pages.map(item => <div key={item} hidden={item !== page}>{panes[item]}</div>) : signedOut}
-      </main>
-    </div>
+        </header>
+        <nav className="dashboard-nav" aria-label="Dashboard">
+          {pages.map(item => (
+            <button type="button" key={item} disabled={!panes} aria-current={page === item ? 'page' : undefined}
+              onClick={() => navigate(item)}>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d={navPaths[item]} /></svg>
+              {item}
+            </button>
+          ))}
+          <div className="dashboard-footer">
+            <div className="dashboard-socials" aria-hidden="true">
+              <img src={discordMark} width="17" height="17" alt="" />
+              <img src={telegramMark} width="16" height="16" alt="" />
+            </div>
+            <small className="dashboard-version">v{version} beta</small>
+          </div>
+        </nav>
+        <main id="workspace" className="dashboard-content" ref={main} tabIndex={-1} aria-label={panes ? page : 'Sign in'}>
+          {panes ? pages.map(item => <div key={item} hidden={item !== page}>{panes[item]}</div>) : signedOut}
+        </main>
+      </div>
+    </DashboardThemeContext.Provider>
   )
 }

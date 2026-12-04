@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 23 7">
+  <defs>
+    <pattern id="dot" width="1" height="1" patternUnits="userSpaceOnUse">
+      <rect x=".13" y=".13" width=".76" height=".76" rx=".08" fill="#fff"/>
+    </pattern>
+  </defs>
+  <g fill="url(#dot)">
+    <path d="M1 0h4v1h-4zM0 1h1v1h-1zM0 2h1v1h-1zM1 3h3v1h-3zM4 4h1v1h-1zM4 5h1v1h-1zM0 6h4v1h-4z"/>
+    <path d="M7 0h3v1h-3zM6 1h1v1h-1zM10 1h1v1h-1zM6 2h1v1h-1zM10 2h1v1h-1zM6 3h1v1h-1zM10 3h1v1h-1zM6 4h1v1h-1zM10 4h1v1h-1zM6 5h1v1h-1zM10 5h1v1h-1zM7 6h3v1h-3z"/>
+    <path d="M12 0h1v1h-1zM12 1h1v1h-1zM12 2h1v1h-1zM12 3h1v1h-1zM12 4h1v1h-1zM12 5h1v1h-1zM12 6h5v1h-5z"/>
+    <path d="M18 0h1v1h-1zM22 0h1v1h-1zM18 1h1v1h-1zM22 1h1v1h-1zM19 2h1v1h-1zM21 2h1v1h-1zM20 3h1v1h-1zM20 4h1v1h-1zM20 5h1v1h-1zM20 6h1v1h-1z"/>
+  </g>
+</svg>

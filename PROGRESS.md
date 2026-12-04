@@ -265,3 +265,9 @@ Trends are spaced as individual messages with subtle backgrounds and timestamps 
 Wallet separates execution wallet funding from withdrawals and puts the Solana Devnet deposit instructions beside the public address and refresh controls. Static Discord and Telegram marks sit above the desktop beta label. Holdings has a taller chart with the usage hint beside its header. Activity aligns both histories at the bottom of the desktop workspace, with separate scroll regions for receipts and wallet movements. Recent trends now scrolls within the trend feed and keeps the requested entry in view during count updates.
 
 `npm run typecheck`, `npm test` (63 tests in 14 files), and `npm run build` passed. The existing Vite chunk warning remains. Isolated Chrome verified the Wallet copy action, both icons, chart height and controls, independent scrolling with 16 wallet movements and 17 saved trades, and repeated jumps to the same older trend across an update. The check used mocked transactions and broadcast nothing.
+
+### Wordmark, color themes and chart readout · 2026-12-04
+
+The header uses the chosen dot-matrix SOLY wordmark. Its theme picker applies Navy, Graphite, Plum or Evergreen to the dashboard and chart and saves the choice in the browser. Wallet closes on outside clicks and Escape. The time range and OHLC readout sit beside the chart instructions above a taller plot.
+
+`npm run typecheck`, `npm test` (63 tests in 14 files), and `npm run build` passed. The existing Vite chunk warning remains. Isolated Chrome verified all four palettes, persistence across sign-in and reload, the production wordmark asset, Wallet dismissal, the larger desktop and phone chart, and the relocated readout during zoom and panning. Theme changes preserved the selected chart and market data. No transaction was broadcast.

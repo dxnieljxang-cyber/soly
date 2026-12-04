@@ -229,6 +229,7 @@ function AccountWallets({
   const fetchingHistory = useRef(false)
   const withdrawing = useRef(false)
   const resettingRef = useRef(false)
+  const walletMenu = useRef<HTMLDetailsElement>(null)
   const executionAddress = account.execution.signer.address
   const treasuryAddress = account.treasury.signer.address
   const demoTokens = useMemo(() => deployments.filter(token => demoMints.has(token.mint)), [deployments, demoMints])
@@ -247,6 +248,16 @@ function AccountWallets({
       setTradeError('Soly could not load the saved trades for this wallet.')
     }
   }, [account.owner])
+
+  useEffect(() => {
+    function closeWalletOnOutsideClick(event: PointerEvent) {
+      const menu = walletMenu.current
+      if (menu?.open && event.target instanceof Node && !menu.contains(event.target)) menu.open = false
+    }
+
+    document.addEventListener('pointerdown', closeWalletOnOutsideClick, true)
+    return () => document.removeEventListener('pointerdown', closeWalletOnOutsideClick, true)
+  }, [])
 
   function recordTrade(receipt: TradeReceipt) {
     setTrades(previous => [receipt, ...previous.filter(trade => trade.signature !== receipt.signature)])
@@ -412,7 +423,7 @@ function AccountWallets({
   const resetDisabled = resetting || pending || deploymentBusy || trading
 
   const wallet = (
-    <details className="wallet-menu" onKeyDown={event => {
+    <details className="wallet-menu" ref={walletMenu} onKeyDown={event => {
       if (event.key !== 'Escape' || !event.currentTarget.open) return
       event.preventDefault()
       event.currentTarget.open = false

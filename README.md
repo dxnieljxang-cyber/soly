@@ -85,6 +85,7 @@ Reset clears the tab’s positions, deployment list and visible confirmed trades
 - **Holdings** lets you switch tokens using the tabs above the chart or the Positions list. Use the arrow keys to switch between focused token tabs. **Bond graduated** appears above the selected token's chart after graduation. The **Buy** tab shows available SOL and the **Sell** tab shows available tokens. The tape uses generated participant aliases.
 - **Activity** shows trade receipts and confirmed wallet movements in separately scrollable panels. Trade receipts show SOL exchanged, the network fee and the net result. Select **All saved** to inspect an older receipt.
 - **Settings** groups Monitor and deployment preferences separately from the environment, developer funding and demo reset. Use **Wallet** in the header for deposit instructions, withdrawals and disconnect.
+- Use the header's **Theme** dropdown to choose Navy, Graphite, Plum or Evergreen. Soly saves the theme for this browser.
 
 The workspace keeps quotes, drafts, and market activity in the same browser session while you navigate. Each trade quote still expires after 30 seconds.
 

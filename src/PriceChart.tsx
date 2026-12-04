@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
+import { useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
+import { DashboardThemeContext } from './dashboardTheme'
 import { aggregateCandles, CANDLE_INTERVAL_MS, CHART_INTERVALS, chartWindow, DEFAULT_VISIBLE_SLOTS, zoomChart, type Candle } from './core/market/candles'
 import { CompactNumber } from './CompactNumber'
 import { compactDecimalText } from './core/format/decimal'
@@ -121,7 +122,9 @@ function drawChart(
   context.restore()
 }
 
-export function PriceChart({ candles, helpId }: { candles: readonly Candle[]; helpId: string }) {
+export function PriceChart({ candles, graduated }: { candles: readonly Candle[]; graduated: boolean }) {
+  const theme = useContext(DashboardThemeContext)
+  const helpId = useId()
   const canvas = useRef<HTMLCanvasElement>(null)
   const drag = useRef<{ id: number; x: number; end: number; msPerPixel: number }>(undefined)
   const [size, setSize] = useState<Size>({ width: 0, height: 0, density: 1 })
@@ -159,7 +162,7 @@ export function PriceChart({ candles, helpId }: { candles: readonly Candle[]; he
   useLayoutEffect(() => {
     const context = canvas.current?.getContext('2d')
     if (context && size.width > 0) drawChart(context, size, plot, viewport, interval, series.length > 0, cursor)
-  }, [size, plot, viewport, interval, series.length, cursor])
+  }, [theme, size, plot, viewport, interval, series.length, cursor])
 
   const zoom = useCallback((factor: number, anchor = 1) => {
     setView(previous => {
@@ -192,68 +195,83 @@ export function PriceChart({ candles, helpId }: { candles: readonly Candle[]; he
   }
 
   return (
-    <figure className="market-chart">
-      <div className="chart-toolbar">
-        <div role="group" aria-label="Chart interval">
-          {CHART_INTERVALS.map(({ label, ms }) => (
-            <button key={ms} type="button" aria-pressed={interval === ms} onClick={() => {
-              setInterval(ms)
-              setView({ slots: DEFAULT_VISIBLE_SLOTS })
+    <>
+      <header className="chart-heading">
+        <div className="chart-title">
+          <h4 id="market-preview-title">Price chart</h4>
+          <span id={helpId}>Scroll to zoom · Drag to pan · Hover for candle values</span>
+        </div>
+        <div className="chart-readout" role="group" aria-label="Chart range and candle values">
+          {series.length > 0 && <div className="chart-time-range">{clockTime.format(viewport.start)}–{clockTime.format(viewport.end)} · SOL per token</div>}
+          {readout ? (
+            <div className="chart-candle">
+              <time dateTime={new Date(readout.time).toISOString()}>{clockTime.format(readout.time)}</time>
+              <span>Open <CompactNumber value={readout.open} /></span>
+              <span>High <CompactNumber value={readout.high} /></span>
+              <span>Low <CompactNumber value={readout.low} /></span>
+              <span>Close <CompactNumber value={readout.close} /></span>
+            </div>
+          ) : <div>{series.length ? 'No trades in this interval.' : 'Waiting for the first candle.'}</div>}
+        </div>
+        {graduated && <span className="bond-status" role="status">Bond graduated</span>}
+      </header>
+      <figure className="market-chart">
+        <div className="chart-toolbar">
+          <div role="group" aria-label="Chart interval">
+            {CHART_INTERVALS.map(({ label, ms }) => (
+              <button key={ms} type="button" aria-pressed={interval === ms} onClick={() => {
+                setInterval(ms)
+                setView({ slots: DEFAULT_VISIBLE_SLOTS })
+                setCursor(undefined)
+              }}>{label}</button>
+            ))}
+          </div>
+          <div role="group" aria-label="Chart controls">
+            <button type="button" aria-label="Zoom out" onClick={() => zoom(1.3)} disabled={series.length < 2}>−</button>
+            <button type="button" aria-label="Zoom in" onClick={() => zoom(1 / 1.3)} disabled={series.length < 2}>+</button>
+            <button type="button" disabled={view.end === undefined} onClick={() => {
+              setView(previous => ({ ...previous, end: undefined }))
               setCursor(undefined)
-            }}>{label}</button>
-          ))}
+            }}>Back to live</button>
+          </div>
         </div>
-        <div role="group" aria-label="Chart controls">
-          <button type="button" aria-label="Zoom out" onClick={() => zoom(1.3)} disabled={series.length < 2}>−</button>
-          <button type="button" aria-label="Zoom in" onClick={() => zoom(1 / 1.3)} disabled={series.length < 2}>+</button>
-          <button type="button" disabled={view.end === undefined} onClick={() => {
-            setView(previous => ({ ...previous, end: undefined }))
+        <canvas ref={canvas} width={Math.round(size.width * size.density)} height={Math.round(size.height * size.density)}
+          tabIndex={0} role="img" aria-label="Candlestick chart. Time on the horizontal axis and SOL per token on the vertical axis."
+          aria-describedby={helpId}
+          onPointerDown={event => {
+            if (event.button !== 0 || !event.isPrimary) return
+            drag.current = { id: event.pointerId, x: chartPoint(event).x, end: viewport.end, msPerPixel: interval / step }
+            event.currentTarget.setPointerCapture(event.pointerId)
+          }}
+          onPointerMove={event => {
+            const point = chartPoint(event)
+            setCursor(point)
+            const start = drag.current
+            if (start?.id === event.pointerId) panTo(start.end - (point.x - start.x) * start.msPerPixel)
+          }}
+          onPointerLeave={() => setCursor(undefined)}
+          onLostPointerCapture={() => { drag.current = undefined }}
+          onKeyDown={event => {
+            if (event.key === '+' || event.key === '=') {
+              event.preventDefault()
+              zoom(1 / 1.3)
+              return
+            }
+            if (event.key === '-') {
+              event.preventDefault()
+              zoom(1.3)
+              return
+            }
+            const destinations: Partial<Record<string, number>> = {
+              ArrowLeft: viewport.end - interval, ArrowRight: viewport.end + interval, Home: viewport.oldestEnd, End: viewport.latest,
+            }
+            const destination = destinations[event.key]
+            if (destination === undefined) return
+            event.preventDefault()
             setCursor(undefined)
-          }}>Back to live</button>
-        </div>
-      </div>
-      <canvas ref={canvas} width={Math.round(size.width * size.density)} height={Math.round(size.height * size.density)}
-        tabIndex={0} role="img" aria-label="Candlestick chart. Time on the horizontal axis and SOL per token on the vertical axis."
-        aria-describedby={helpId}
-        onPointerDown={event => {
-          if (event.button !== 0 || !event.isPrimary) return
-          drag.current = { id: event.pointerId, x: chartPoint(event).x, end: viewport.end, msPerPixel: interval / step }
-          event.currentTarget.setPointerCapture(event.pointerId)
-        }}
-        onPointerMove={event => {
-          const point = chartPoint(event)
-          setCursor(point)
-          const start = drag.current
-          if (start?.id === event.pointerId) panTo(start.end - (point.x - start.x) * start.msPerPixel)
-        }}
-        onPointerLeave={() => setCursor(undefined)}
-        onLostPointerCapture={() => { drag.current = undefined }}
-        onKeyDown={event => {
-          if (event.key === '+' || event.key === '=') {
-            event.preventDefault()
-            zoom(1 / 1.3)
-            return
-          }
-          if (event.key === '-') {
-            event.preventDefault()
-            zoom(1.3)
-            return
-          }
-          const destinations: Partial<Record<string, number>> = {
-            ArrowLeft: viewport.end - interval, ArrowRight: viewport.end + interval, Home: viewport.oldestEnd, End: viewport.latest,
-          }
-          const destination = destinations[event.key]
-          if (destination === undefined) return
-          event.preventDefault()
-          setCursor(undefined)
-          panTo(destination)
-        }} />
-      <figcaption>
-        {series.length > 0 && <div>{clockTime.format(viewport.start)}–{clockTime.format(viewport.end)} · SOL per token</div>}
-        {readout ? <div>
-          {clockTime.format(readout.time)} · Open <CompactNumber value={readout.open} /> · High <CompactNumber value={readout.high} /> · Low <CompactNumber value={readout.low} /> · Close <CompactNumber value={readout.close} />
-        </div> : <div>{series.length ? 'No trades in this interval.' : 'Waiting for the first candle.'}</div>}
-      </figcaption>
-    </figure>
+            panTo(destination)
+          }} />
+      </figure>
+    </>
   )
 }
