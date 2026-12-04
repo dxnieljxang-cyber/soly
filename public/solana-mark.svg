@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 27">
+  <defs>
+    <linearGradient id="tint" x1="1" x2="0" y1="0" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#14f195"/>
+      <stop offset="1" stop-color="#9945ff"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#tint)" d="M6 1h25l-5 5H1zm-5 10h25l5 5H6zm5 10h25l-5 5H1z"/>
+</svg>

@@ -231,3 +231,11 @@ The user supplied design direction for the visual pass. On `codex/phase-9`, SOLY
 | Local production preview | Chrome rendered at `http://127.0.0.1:4173/soly/`. The logo, JavaScript and stylesheet returned HTTP 200 under `/soly/`. |
 
 The UI checkpoint is local. GitHub Pages publishing awaits approval. The funded sell-all and reset check and a separate hosted demo verification remain open.
+
+### Terminal layout refinements · 2026-12-03
+
+SOLY now uses monospace type, blue and dark pink gradient accents, a sidebar beta version, and the Solana mark on Wallet. Monitor fills the desktop workspace. Negative growth is red, trend cards have their own spacing, and the activity feed loads older entries as the user scrolls up. The activity history lasts for the current session.
+
+Holdings gives the chart the wider column and places Positions below Trade. The selected position has a brighter card. The scrollable market tape uses green buys, red sells, and generated participant aliases. Confirmed trades remain a separate list. Settings explains the devnet environment and generated data. Wallet retains network-specific funding instructions.
+
+`npm run typecheck`, `npm test` (63 tests in 14 files), and `npm run build` passed. Vite retains its existing chunk-size warning. Isolated Chrome verified the aligned feed bottoms, the negative growth style, loading all 83 test activity items in batches while preserving the scroll position, the wider chart, the highlighted position, and both trade colors. Responsive checks covered widths of 1440, 390 and 320 pixels. Mocked deployment, trades and reset passed without broadcasting a transaction.

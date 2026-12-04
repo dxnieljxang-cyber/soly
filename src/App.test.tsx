@@ -13,7 +13,7 @@ test('the signed-out dashboard shows devnet and navigation while gating the sign
   expect(html).toMatch(/disabled="" aria-current="page">.*Monitor<\/button>/)
   expect(html).toContain('Connect Phantom')
   expect(html).not.toContain('monitor-title')
-  expect(html).not.toContain('Simulated Twitter trends')
+  expect(html).not.toContain('Trend watchlist')
 })
 
 test('Monitor renders all 13 manufactured trends when opened', () => {

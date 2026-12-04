@@ -242,7 +242,7 @@ function AccountWallets({
     try {
       writeDemoMints(window.sessionStorage, account.owner, mints)
     } catch {
-      setDeploymentError('This browser could not keep the current demo list across refreshes.')
+      setDeploymentError('This browser could not keep the token list across refreshes.')
     }
   }
 
@@ -395,7 +395,7 @@ function AccountWallets({
       event.currentTarget.querySelector('summary')?.focus()
     }}>
       <summary>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 8V6H5a2 2 0 0 0 0 4h16v9H5a2 2 0 0 1-2-2V8m18 5h-5v3h5" /></svg>
+        <img className="wallet-solana" src={`${import.meta.env.BASE_URL}solana-mark.svg`} width="18" height="18" alt="" />
         <span className="wallet-label">Wallet</span><span className="wallet-balance">{balances ? <><CompactNumber value={formatSol(balances.execution)} /> SOL</> : 'Balance unavailable'}</span>
       </summary>
       <section className="wallet-sheet" aria-labelledby="wallet-title">
@@ -435,7 +435,7 @@ function AccountWallets({
     <DashboardLayout wallet={wallet} panes={{
       Monitor: <div className="monitor-grid">
         <TrendMonitor key={demoVersion} monitor={monitor} filters={filters} setFilters={setFilters} onDeploy={onTrendSelect} deploymentBusy={deploymentBusy} />
-        <div className="panel-stack">
+        <div className="monitor-side">
           <DeploymentConsole account={account} requireCurrent={requireCurrent} refreshWallet={refresh} selectedTrend={selectedTrend}
             creatorPercent={creatorPercent} setDeploymentBusy={setDeploymentBusy} monitor={monitor}
             receipts={demoTokens} readError={deploymentError} onDeployed={recordDeployment} />
@@ -448,6 +448,11 @@ function AccountWallets({
         <h2 id="settings-title" className="workspace-title">Settings</h2>
         {settingsStatus && <p role="status">{settingsStatus}</p>}
         <div className="settings-grid">
+          <section className="panel" aria-labelledby="environment-title">
+            <h3 id="environment-title">Beta environment</h3>
+            <p>Wallet transfers and token deployments use Solana devnet. Trend counts, market prices, and market tape entries are generated for this demo. Tape participant IDs are illustrative.</p>
+            <p>Trade quotes use the market model. Confirmed trades transfer devnet SOL and tokens between your execution wallet and the treasury.</p>
+          </section>
           <MonitorPreferences monitor={monitor} filters={filters} setFilters={setFilters} save={saveMonitorPreferences} />
           <section className="panel" aria-labelledby="deployment-settings-title">
             <h3 id="deployment-settings-title">Deployment</h3>

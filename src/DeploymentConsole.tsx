@@ -84,7 +84,7 @@ export function DeploymentConsole({ selectedTrend, receipts, readError, onDeploy
             <dd><CompactNumber value={formatSol(BigInt(receipt.fee))} /> SOL</dd>
             {receipt.totalCost && <>
               <dt>Total deployment cost</dt>
-              <dd><CompactNumber value={formatSol(BigInt(receipt.totalCost))} /> devnet SOL</dd>
+              <dd><CompactNumber value={formatSol(BigInt(receipt.totalCost))} /> SOL</dd>
             </>}
           </dl>
           <p><a href={devnetExplorer('tx', receipt.signature)} target="_blank" rel="noreferrer">View confirmed deployment signature</a></p>
@@ -122,7 +122,7 @@ function AssistedDeploymentForm({
     inFlight.current = true
     setBusy(true)
     setDeploymentBusy(true)
-    setStatus('Checking devnet account funding and fees…')
+    setStatus('Checking account funding and fees…')
     try {
       requireCurrent()
       const draft = validateTokenDraft(name, ticker, creatorPercent)
@@ -159,13 +159,13 @@ function AssistedDeploymentForm({
           window.addEventListener('beforeunload', preventReload)
           setSignature(value)
           setStatus('Deployment pending. Keep this tab open while Soly verifies the mint, allocations and metadata.')
-          monitor.logDeployment(`${quote.plan.name} (${quote.plan.ticker}) is pending on devnet.`)
+          monitor.logDeployment(`${quote.plan.name} (${quote.plan.ticker}) is pending.`)
         },
       })
       const receipt = { ...verified, durationMs: Math.round(performance.now() - startedAt) }
       setCompleted(true)
       onDeployed(receipt)
-      monitor.logDeployment(`${receipt.name} (${receipt.ticker}) finalized and was verified on devnet.`)
+      monitor.logDeployment(`${receipt.name} (${receipt.ticker}) finalized and was verified.`)
       try {
         saveDeployment(window.localStorage, account.owner, receipt)
         setStatus('Deployment finalized. Soly verified the mint, authorities, token balances, name and ticker.')
@@ -175,7 +175,7 @@ function AssistedDeploymentForm({
     } catch (error) {
       const fallback = submitted
         ? 'Soly could not verify the deployment. Check the Explorer signature before deploying again.'
-        : 'Soly could not prepare the deployment. Check devnet connectivity and review the quote again.'
+        : 'Soly could not prepare the deployment. Check your connection and review the quote again.'
       const message = error instanceof WalletError ? error.message : fallback
       setStatus(message)
       monitor.logDeployment(message)
@@ -197,9 +197,9 @@ function AssistedDeploymentForm({
         <>
           <p><strong>{quote.plan.name} ({quote.plan.ticker})</strong></p>
           <p>Creator allocation {displayTokens(quote.plan.creatorAmount)} tokens. Treasury allocation {displayTokens(quote.plan.treasuryAmount)} tokens. Supply {displayTokens(TOKEN_SUPPLY)} tokens with {TOKEN_DECIMALS} decimals.</p>
-          <p>Estimated cost <CompactNumber value={formatSol(quote.totalCost)} /> devnet SOL.</p>
+          <p>Estimated cost <CompactNumber value={formatSol(quote.totalCost)} /> SOL.</p>
           <p>Account funding <CompactNumber value={formatSol(quote.accountFunding)} /> SOL · Metaplex fee <CompactNumber value={formatSol(quote.metadataFee)} /> SOL · Network fee <CompactNumber value={formatSol(quote.fee)} /> SOL</p>
-          <button type="button" className="button-primary" onClick={confirmDeployment} disabled={busy}>Confirm devnet deployment</button>
+          <button type="button" className="button-primary" onClick={confirmDeployment} disabled={busy}>Confirm deployment</button>
           {' '}<button type="button" onClick={() => setQuote(undefined)} disabled={busy}>Edit details</button>
         </>
       ) : !completed && (
@@ -213,11 +213,11 @@ function AssistedDeploymentForm({
           <button type="submit" className="button-primary" disabled={busy}>Review deployment</button>
         </form>
       )}
-      <p>Name and ticker are published on devnet at deployment and are permanent. Soly uses a local placeholder image.</p>
+      <p>Name and ticker are permanent once published.</p>
       {status && <p role="status">{status}</p>}
       {deploymentStartedAt !== undefined && <DeploymentTimer startedAt={deploymentStartedAt} />}
       {signature && !completed &&
-        <p><a href={devnetExplorer('tx', signature)} target="_blank" rel="noreferrer">View deployment transaction on devnet</a></p>}
+        <p><a href={devnetExplorer('tx', signature)} target="_blank" rel="noreferrer">View deployment transaction</a></p>}
     </>
   )
 }

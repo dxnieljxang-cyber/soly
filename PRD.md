@@ -1,6 +1,6 @@
 # Soly — MVP Product Requirements Document
 
-Version 1.6 | Classroom prototype | Backend-first implementation
+Version 1.7 | Classroom prototype | Backend-first implementation
 
 ## 1. Objective and scope
 Soly is a browser-based Solana devnet token deployment and asset management prototype. Demonstrate discovery of a synthetic Twitter trend, assisted deployment of a real SPL token, a dynamic simulated market, and real devnet asset exchanges at simulated prices. The MVP supports Level 1 (assisted deployment) only. Prioritize a reliable demonstration over production readiness.
@@ -48,7 +48,10 @@ Soly is a browser-based Solana devnet token deployment and asset management prot
 - Post-graduation edit dropdown is visual-only: image, description, X/Twitter, Telegram, website and save control. No image processing, persistent edits or metadata update transactions.
 
 ## 8. Dashboard and settings
-- Persistent navigation inspired by Discord and Notion: Monitor (landing), Holdings, Settings. No separate Deploy page. Use the SOLY wordmark and a white three-square logo, a dark navy palette based on `#1A2738`, and subtle gradients on workspace surfaces. Keep the wallet menu and Solana devnet indicator in the global header. Give the selected token's chart and Buy/Sell ticket priority in Holdings. Show available SOL when buying and available tokens when selling. Keep treasury funding details in Developer settings.
+- Persistent navigation inspired by Discord and Notion: Monitor (landing), Holdings, Settings. No separate Deploy page. Use the SOLY wordmark, white three-square logo, terminal monospace typography and navy surfaces with pink and blue gradient accents. Show the beta version in the desktop sidebar and the Solana mark in the global Wallet menu.
+- Fill the desktop Monitor workspace with the trend and activity feeds. Separate trend rows visually, color gains and losses, and load older activity automatically while scrolling up. Activity history covers the current session.
+- Put the selected token's chart and market tape in the wide Holdings column. Put Positions below Buy/Sell in the adjacent rail and highlight the selected position. The tape uses generated participant aliases and remains separate from confirmed trades. Show available SOL when buying and available tokens when selling.
+- Explain the demo data and devnet environment in Settings. Retain the network and funding instructions where the user connects or moves assets with Wallet. Keep treasury funding details in Developer settings.
 - Settings: basic functional inputs/toggles/save for filters, creator allocation and monitoring control; developer treasury public address/balance and funding instructions; reset demo. No advanced spending controls or agency selector required.
 - Reset: stop active simulations, resolve pending operations, clear active holdings display and synthetic data, restore preloaded trend dataset, begin new session. Preserve wallet keys, real balances, settings and real transaction records. Do not reverse transfers, burn tokens or pretend old assets disappeared on-chain. Warn that old assets remain and funds may need topping up.
 - The active demo is scoped to the browser tab and Phantom account. A new tab starts with an empty demo. Reset clears the visible deployment list, holdings and confirmed trades for the demo. Keep confirmed records separately in browser-local storage.
@@ -64,7 +67,7 @@ Level 0 manual and Level 2 autonomous deployment; autosell; liquidity contributi
 - Buy and sell via treasury without Phantom popups; verify atomic asset changes and real signatures; insufficient funds and double-click attempts handled safely.
 - Verify portfolio/P&L and navigation continuity; sell all to remove active position; visual metadata menu unlocks at graduation.
 - Reset clears demo state without changing on-chain balances; real history remains. Test hosted GitHub Pages separately: local development wallets will not carry across origins and need fresh funding.
-- Clearly label simulated market/social data and explain treasury settlement in demo. No suggestion of real AMM or actual USD value for devnet SOL.
+- Explain generated market and trend data, participant aliases, and devnet treasury settlement in Settings. Keep confirmed trades distinct from the market tape. No suggestion of a real AMM or actual USD value for devnet SOL.
 
 ## 11. Open implementation details
 Funding targets, exact reference USD rate, trade frequency/size distributions, filter semantics, and SDK versions are implementation defaults to tune during tests. Keep scope fixed; use a temporary test console before final dashboard. Development checkpoints and Git workflow will be specified separately in AGENTS.md.

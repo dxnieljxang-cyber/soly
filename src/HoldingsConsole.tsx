@@ -67,7 +67,7 @@ export function HoldingsConsole({ account, tokens, executionSol, requireCurrent,
       setBalanceError('')
     }).catch(error => {
       if (stale()) return
-      setBalanceError(error instanceof WalletError ? error.message : 'Devnet token balances could not be refreshed.')
+      setBalanceError(error instanceof WalletError ? error.message : 'Token balances could not be refreshed.')
     })
   }
 
@@ -144,12 +144,12 @@ export function HoldingsConsole({ account, tokens, executionSol, requireCurrent,
         <section className="panel" aria-labelledby="portfolio-title">
           <h3 id="portfolio-title">Portfolio</h3>
           <dl className="metric-grid">
-            <div><dt>Available devnet SOL</dt><dd>{sol(executionSol)}</dd></div>
+            <div><dt>Available SOL</dt><dd>{sol(executionSol)}</dd></div>
             <div><dt>Estimated token value</dt><dd>{sol(tokenValue)}</dd></div>
             <div><dt>Combined reference portfolio value</dt><dd>{sol(totalValue)}</dd></div>
             <div><dt>Reference realized P&amp;L</dt><dd><Pnl amount={realized} basis={realizedBasis} /></dd></div>
             <div><dt>Reference unrealized P&amp;L</dt><dd><Pnl amount={unrealized} basis={basis} /></dd></div>
-            <div><dt>Actual net SOL from confirmed trades in this demo</dt><dd>{sol(cashFlow)}</dd></div>
+            <div><dt>Net SOL from confirmed trades</dt><dd>{sol(cashFlow)}</dd></div>
           </dl>
           <details>
             <summary>Portfolio details</summary>
@@ -158,17 +158,18 @@ export function HoldingsConsole({ account, tokens, executionSol, requireCurrent,
               <div><dt>Active positions</dt><dd>{active.length}</dd></div>
               <div><dt>Graduated active positions</dt><dd>{active.filter(position => position.graduated).length}</dd></div>
             </dl>
-            <p>Reference values use simulated prices and the launch value of creator tokens. The actual trade total includes network fees.</p>
+            <p>Creator allocations use their launch price as cost basis. Net SOL from confirmed trades includes network fees.</p>
           </details>
           {(realized === null || unrealized === null) && <p>Reference P&amp;L requires live balances that agree with Soly’s saved allocations and trades.</p>}
         </section>
-        <div className="holdings-grid" data-has-positions={active.length > 0}>
+        <TradeConsole token={selected} account={account} requireCurrent={requireCurrent}
+          refreshWallet={refreshWallet} onBusy={tradeBusyChanged} onSettled={settled} positions={
           <section className="panel positions-panel" aria-labelledby="positions-title">
             <h3 id="positions-title">Positions</h3>
             {balanceError && <p role="status">{balanceError}</p>}
             {tokens.length > 0 && <p><button type="button" disabled={tradeBusy} onClick={() => void refreshHoldings()}>Refresh holdings balances</button></p>}
             {active.length === 0 ? <p>No active positions.</p> : <ul className="positions">{active.map(({ token, amount, performance }) => (
-              <li key={token.mint}>
+              <li key={token.mint} data-selected={token.mint === selected?.mint}>
                 <button type="button" aria-pressed={token.mint === selected?.mint} disabled={tradeBusy} onClick={() => setSelectedMint(token.mint)}>
                   {token.name} ({token.ticker})
                 </button>
@@ -180,14 +181,12 @@ export function HoldingsConsole({ account, tokens, executionSol, requireCurrent,
               </li>
             ))}</ul>}
           </section>
-          <TradeConsole token={selected} account={account} requireCurrent={requireCurrent}
-            refreshWallet={refreshWallet} onBusy={tradeBusyChanged} onSettled={settled} />
-        </div>
+        } />
         <section className="panel" aria-labelledby="confirmed-trades-title">
           <h3 id="confirmed-trades-title">Confirmed trades</h3>
           {demoTrades.some(trade => trade.signature === lastSettlement) && <p role="status">Trade finalized. Soly verified both transfers and the network fee.</p>}
           {historyError && <p role="status">{historyError}</p>}
-          {demoTrades.length === 0 ? <p>No confirmed trades in this demo.</p> : <ul className="ledger-list">{demoTrades.map(trade => <li key={trade.signature}>
+          {demoTrades.length === 0 ? <p>No confirmed trades this session.</p> : <ul className="ledger-list">{demoTrades.map(trade => <li key={trade.signature}>
             {trade.direction === 'buy' ? 'Buy' : 'Sell'} · <CompactNumber value={formatTokens(BigInt(trade.tokenAmount))} /> {demoTickers.get(trade.mint)}
             {' · '}{sol(BigInt(trade.solAmount))} · Fee {sol(BigInt(trade.fee))}
             {' · '}<a href={devnetExplorer('tx', trade.signature)} target="_blank" rel="noreferrer">Transaction</a>

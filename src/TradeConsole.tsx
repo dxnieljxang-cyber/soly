@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { CompactNumber } from './CompactNumber'
 import { MarketPreview } from './MarketPreview'
 import { assertDevnet, devnetExplorer, devnetRpc, WalletError } from './core/blockchain/network'
@@ -20,6 +20,7 @@ const tradeSides = ['buy', 'sell'] as const
 
 interface Props {
   token?: DeploymentReceipt
+  positions: ReactNode
   account: LocalAccount
   requireCurrent: () => void
   refreshWallet: () => Promise<void>
@@ -27,10 +28,10 @@ interface Props {
   onSettled: (receipt: TradeReceipt, tokens: bigint) => void
 }
 
-export function TradeConsole({ token, account, requireCurrent, refreshWallet, onBusy, onSettled }: Props) {
+export function TradeConsole({ token, account, requireCurrent, refreshWallet, onBusy, onSettled, positions }: Props) {
   const [lockedToken, setLockedToken] = useState<DeploymentReceipt>()
   const selected = lockedToken ?? token
-  if (!selected) return null
+  if (!selected) return positions
   const busy = lockedToken !== undefined
 
   function setBusy(active: boolean) {
@@ -45,12 +46,14 @@ export function TradeConsole({ token, account, requireCurrent, refreshWallet, on
         <a href={devnetExplorer('address', selected.mint)} target="_blank" rel="noreferrer">Mint address</a>
       </header>
       <MarketPreview market={marketKey(account.owner, selected.mint)} ticker={selected.ticker}>
-        <section className="trade-ticket" aria-labelledby="trade-title">
-          <h4 id="trade-title">Trade</h4>
-          <p className="trade-note">Quotes use simulated prices. Confirmed trades transfer SOL and tokens.</p>
-          <TradePanel key={selected.mint} token={selected} account={account} requireCurrent={requireCurrent} refreshWallet={refreshWallet}
-            busy={busy} setBusy={setBusy} onSettled={onSettled} />
-        </section>
+        <div className="trade-rail panel-stack">
+          <section className="trade-ticket" aria-labelledby="trade-title">
+            <h4 id="trade-title">Trade</h4>
+            <TradePanel key={selected.mint} token={selected} account={account} requireCurrent={requireCurrent} refreshWallet={refreshWallet}
+              busy={busy} setBusy={setBusy} onSettled={onSettled} />
+          </section>
+          {positions}
+        </div>
       </MarketPreview>
     </section>
   )
@@ -92,7 +95,7 @@ function TradePanel({ token, account, requireCurrent, refreshWallet, busy, setBu
       setBalances(current)
       setBalanceError('')
     } catch (error) {
-      setBalanceError(error instanceof WalletError ? error.message : 'Devnet balances could not be loaded.')
+      setBalanceError(error instanceof WalletError ? error.message : 'Balances could not be loaded.')
     }
   }
 
@@ -242,7 +245,7 @@ function TradePanel({ token, account, requireCurrent, refreshWallet, busy, setBu
       </div>
       {status && <p role="status">{status}</p>}
       {signature &&
-        <p><a href={devnetExplorer('tx', signature)} target="_blank" rel="noreferrer">View trade on devnet Explorer</a></p>}
+        <p><a href={devnetExplorer('tx', signature)} target="_blank" rel="noreferrer">View transaction</a></p>}
     </>
   )
 }

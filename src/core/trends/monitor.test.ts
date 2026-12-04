@@ -90,3 +90,13 @@ test('reset restores fixture counts and recency, clears activity, and preserves 
   expect(activity.map(item => item.message)).toEqual(['Loaded 13 monitored trends.'])
   expect(monitoring).toBe(false)
 })
+
+test('activity retains the full session history in newest-first order', () => {
+  const monitor = createTrendMonitor(trendFixtures, () => NOW)
+  for (let index = 1; index <= 80; index += 1) monitor.logDeployment(`Deployment ${index}`)
+
+  const { activity } = monitor.snapshot()
+  expect(activity).toHaveLength(81)
+  expect(activity[0].message).toBe('Deployment 80')
+  expect(activity.at(-1)?.message).toBe('Loaded 13 monitored trends.')
+})

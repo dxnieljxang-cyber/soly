@@ -2,7 +2,6 @@ import { trendFixtures, type TrendFixture } from './fixture'
 
 const MINUTE = 60_000
 export const TREND_UPDATE_MS = 12_000
-const MAX_ACTIVITY = 20
 
 export type Trend = Omit<TrendFixture, 'minutesAgo'> & { readonly timestamp: number }
 export type TrendSelection = Pick<Trend, 'id' | 'title' | 'suggestions'>
@@ -66,7 +65,7 @@ export function createTrendMonitor(fixtures: readonly TrendFixture[] = trendFixt
   }
 
   function activity(source: ActivitySource, message: string, time: number) {
-    return [{ id: ++sequence, time, source, message }, ...state.activity].slice(0, MAX_ACTIVITY)
+    return [{ id: ++sequence, time, source, message }, ...state.activity]
   }
 
   return {
@@ -79,7 +78,7 @@ export function createTrendMonitor(fixtures: readonly TrendFixture[] = trendFixt
     setMonitoring(monitoring: boolean) {
       if (monitoring === state.monitoring) return
       const asOf = now()
-      const message = monitoring ? 'Simulated count updates started.' : 'Simulated count updates stopped.'
+      const message = monitoring ? 'Trend monitoring started.' : 'Trend monitoring stopped.'
       update({ ...state, asOf, monitoring, activity: activity('monitor', message, asOf) })
     },
     tick() {

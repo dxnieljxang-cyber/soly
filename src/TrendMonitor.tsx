@@ -6,11 +6,13 @@ import {
 const dateTime = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' })
 const clockTime = new Intl.DateTimeFormat(undefined, { timeStyle: 'medium' })
 const countFormat = new Intl.NumberFormat('en-US')
+const ACTIVITY_PAGE_SIZE = 24
 const optionalNumber = (value: string) => value === '' ? null : Number(value)
 
-function UpwardFeed({ label, children }: { label: string; children: ReactNode }) {
+function UpwardFeed({ label, children, loadOlder }: { label: string; children: ReactNode; loadOlder?: () => void }) {
   const viewport = useRef<HTMLDivElement>(null)
   const followLatest = useRef(true)
+  const prependAnchor = useRef<number>(undefined)
   const [showJump, setShowJump] = useState(false)
 
   useLayoutEffect(() => {
@@ -32,7 +34,12 @@ function UpwardFeed({ label, children }: { label: string; children: ReactNode })
       followLatest.current = true
       setShowJump(false)
     }
-    if (followLatest.current) feed.scrollTop = feed.scrollHeight
+    if (prependAnchor.current !== undefined) {
+      feed.scrollTop = feed.scrollHeight - prependAnchor.current
+      prependAnchor.current = undefined
+    } else if (followLatest.current) {
+      feed.scrollTop = feed.scrollHeight
+    }
   }, [children])
 
   return <div className="feed-frame">
@@ -41,6 +48,10 @@ function UpwardFeed({ label, children }: { label: string; children: ReactNode })
       if (feed.clientHeight === 0) return
       followLatest.current = feed.scrollHeight - feed.clientHeight - feed.scrollTop <= 24
       setShowJump(!followLatest.current)
+      if (loadOlder && feed.scrollTop <= 32 && !followLatest.current && prependAnchor.current === undefined) {
+        prependAnchor.current = feed.scrollHeight - feed.scrollTop
+        loadOlder()
+      }
     }}>
       {children}
     </div>
@@ -99,7 +110,7 @@ export function TrendMonitor({ monitor, filters, setFilters, onDeploy, deploymen
   return (
     <section className="panel monitor-channel" aria-labelledby="monitor-title">
       <header className="channel-header">
-        <div><h2 id="monitor-title">Monitor</h2><p>Simulated Twitter trends</p></div>
+        <div><h2 id="monitor-title">Monitor</h2><p>Trend watchlist</p></div>
         <button type="button" onClick={() => monitor.setMonitoring(!snapshot.monitoring)}>
           {snapshot.monitoring ? 'Stop monitoring' : 'Start monitoring'}
         </button>
@@ -113,19 +124,22 @@ export function TrendMonitor({ monitor, filters, setFilters, onDeploy, deploymen
         </select></label>
       </div>
       <UpwardFeed label="Trends feed">
-        {trends.length === 0 ? <p>No trends match these filters.</p> : <ol className="trend-list">{[...trends].reverse().map(trend => (
-          <li className="trend-row" key={trend.id} id={`trend-${trend.id}`}>
-            <h3>{trend.title}</h3>
-            <button type="button" className="button-accent" aria-label={`Deploy from ${trend.title}`} disabled={deploymentBusy} onClick={() => onDeploy(trend)}>Deploy</button>
-            <p className="trend-meta">
-              <time dateTime={new Date(trend.timestamp).toISOString()}>{dateTime.format(trend.timestamp)}</time>
-              <span>{countFormat.format(trend.tweetCount)} tweets</span>
-              <span className={growthPercent(trend) > 0 ? 'pnl-positive' : undefined}>{growthPercent(trend).toFixed(1)}% growth</span>
-            </p>
-            <p className="trend-tags">{trend.hashtags.join(' ')}</p>
-            <p className="trend-keywords">Keyword counts · {Object.entries(trend.keywords).map(([keyword, count]) => `${keyword} ${countFormat.format(count)}`).join(' · ')}</p>
-          </li>
-        ))}</ol>}
+        {trends.length === 0 ? <p>No trends match these filters.</p> : <ol className="trend-list">{[...trends].reverse().map(trend => {
+          const growth = growthPercent(trend)
+          return (
+            <li className="trend-row" key={trend.id} id={`trend-${trend.id}`}>
+              <h3>{trend.title}</h3>
+              <button type="button" className="button-accent" aria-label={`Deploy from ${trend.title}`} disabled={deploymentBusy} onClick={() => onDeploy(trend)}>Deploy</button>
+              <p className="trend-meta">
+                <time dateTime={new Date(trend.timestamp).toISOString()}>{dateTime.format(trend.timestamp)}</time>
+                <span>{countFormat.format(trend.tweetCount)} tweets</span>
+                <span className={growth > 0 ? 'pnl-positive' : growth < 0 ? 'pnl-negative' : undefined}>{growth.toFixed(1)}% growth</span>
+              </p>
+              <p className="trend-tags">{trend.hashtags.join(' ')}</p>
+              <p className="trend-keywords">Keyword counts · {Object.entries(trend.keywords).map(([keyword, count]) => `${keyword} ${countFormat.format(count)}`).join(' · ')}</p>
+            </li>
+          )
+        })}</ol>}
       </UpwardFeed>
     </section>
   )
@@ -133,11 +147,17 @@ export function TrendMonitor({ monitor, filters, setFilters, onDeploy, deploymen
 
 export function TrendActivity({ monitor }: { monitor: TrendMonitorRuntime }) {
   const snapshot = useSyncExternalStore(monitor.subscribe, monitor.snapshot, monitor.snapshot)
+  const [oldestVisibleId, setOldestVisibleId] = useState<number>()
+  const loadedCount = snapshot.activity.findIndex(item => item.id === oldestVisibleId) + 1
+  const visibleCount = Math.max(ACTIVITY_PAGE_SIZE, loadedCount)
+  const older = snapshot.activity.length > visibleCount
+    ? () => setOldestVisibleId(snapshot.activity[Math.min(visibleCount + ACTIVITY_PAGE_SIZE, snapshot.activity.length) - 1].id)
+    : undefined
   return (
     <section className="panel monitor-activity" aria-labelledby="monitor-activity-title">
       <h2 id="monitor-activity-title">Activity feed</h2>
-      <UpwardFeed label="Monitor activity">
-        <ol className="activity-list">{[...snapshot.activity].reverse().map(item => (
+      <UpwardFeed label="Monitor activity" loadOlder={older}>
+        <ol className="activity-list">{snapshot.activity.slice(0, visibleCount).reverse().map(item => (
           <li key={item.id}>
             <div><strong>{item.source === 'monitor' ? 'Monitor' : 'Deployment'}</strong>{' · '}
               <time dateTime={new Date(item.time).toISOString()}>{clockTime.format(item.time)}</time></div>

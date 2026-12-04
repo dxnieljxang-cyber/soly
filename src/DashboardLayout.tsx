@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { version } from '../package.json'
 import './dashboard.css'
 
 const pages = ['Monitor', 'Holdings', 'Settings'] as const
@@ -37,7 +38,7 @@ export function DashboardLayout({ wallet, panes, signedOut }: {
       <a className="skip-link" href="#workspace">Skip to workspace</a>
       <header className="dashboard-header">
         <h1 className="brand"><img src={mark} width="26" height="26" alt="" />SOLY</h1>
-        <div className="dashboard-wallet"><span className="network-badge">Solana devnet</span>{wallet}</div>
+        <div className="dashboard-wallet">{panes ? wallet : <span className="network-badge">Solana devnet</span>}</div>
       </header>
       <nav className="dashboard-nav" aria-label="Dashboard">
         {pages.map(item => (
@@ -47,6 +48,7 @@ export function DashboardLayout({ wallet, panes, signedOut }: {
             {item}
           </button>
         ))}
+        <small className="dashboard-version">v{version} beta</small>
       </nav>
       <main id="workspace" className="dashboard-content" ref={main} tabIndex={-1} aria-label={panes ? page : 'Sign in'}>
         {panes ? pages.map(item => <div key={item} hidden={item !== page}>{panes[item]}</div>) : signedOut}
