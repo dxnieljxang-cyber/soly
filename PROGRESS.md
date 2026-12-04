@@ -195,3 +195,11 @@ The current demo is scoped to the tab and Phantom account. Manual reset clears i
 Monitor now opens its trend and activity feeds at the newest entries at the bottom. Scroll up to read older entries or use **Jump to latest**. New activity records say **Updated 13 monitored trends** for the current dataset. Holdings uses a compact numeric list with estimated value and open P&L, beside a single chart for the selected token.
 
 `npm run typecheck`, `npm test` (52 passed in 13 files), and `npm run build` passed. Vite retains its existing bundle size warning. Isolated Chrome verified exact activity text, scroll anchoring while reading older entries, one chart when switching between two positions, reset hiding receipts while retaining the records, a mocked deployment, same-tab refresh, and an actual tab close followed by a fresh tab with the same wallet. No transaction was broadcast. The funded dashboard check remains open.
+
+### Trade history, price cap and chart controls · 2026-12-03
+
+Holdings shows only confirmed trades for the current demo. Sellout receipts stay visible until reset, with all saved receipts retained. A token stays in Positions through a price collapse or a balance change outside Soly. Confirmed sales close a position when they exhaust its token balance. New trade receipts record the verified post-trade token balance. Older receipts can reconcile against the creator allocation and saved trades.
+
+The reserve engine caps the SOL spot price at 10× launch across all profiles. Synthetic buys fit within the cap and executable buys above it fail at quote review. Graduation moved to 6 net virtual SOL because the 3 SOL starting reserve reaches 10× at roughly 6.49 net virtual SOL. The chart shows 1s, 5s, 15s and 1m candles with hover OHLC, drag and keyboard panning, and a return to live data. Approximately 30 minutes of candles stay in memory.
+
+`npm run typecheck`, `npm test` (57 passed in 13 files), and `npm run build` passed. Vite retains its existing bundle size warning. Isolated Chrome verified chart intervals, mouse panning, return to live, a 99.99% simulated drawdown retaining a position, mocked sellout closure, and current-demo trade filtering across reset and a fresh tab. No live transaction was submitted.

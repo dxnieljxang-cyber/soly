@@ -3,7 +3,7 @@ import type { Address } from '@solana/kit'
 import { TradeConsole } from './TradeConsole'
 import { devnetExplorer, devnetRpc, WalletError } from './core/blockchain/network'
 import type { DeploymentReceipt } from './core/deployment/token'
-import { isActivePosition, positionPerformance, REFERENCE_USD_PER_SOL } from './core/holdings/portfolio'
+import { positionPerformance } from './core/holdings/portfolio'
 import { formatTokens, INITIAL_RESERVES } from './core/market/curve'
 import { marketKey, sessionMarkets } from './core/market/runtime'
 import { readExecutionHoldings } from './core/settlement/accounts'
@@ -15,7 +15,6 @@ import { formatSol } from './core/wallet/amount'
 interface Props {
   account: LocalAccount
   tokens: readonly DeploymentReceipt[]
-  deployments: readonly DeploymentReceipt[]
   executionSol?: bigint
   requireCurrent: () => void
   refreshWallet: () => Promise<void>
@@ -33,11 +32,11 @@ function addKnown(values: readonly (bigint | null)[]) {
   return total
 }
 
-export function HoldingsConsole({ account, tokens, deployments, executionSol, requireCurrent, refreshWallet, onTradeBusy }: Props) {
+export function HoldingsConsole({ account, tokens, executionSol, requireCurrent, refreshWallet, onTradeBusy }: Props) {
   const [amounts, setAmounts] = useState(new Map<Address, bigint>())
   const [, setMarketUpdate] = useState(0)
   const [trades, setTrades] = useState<TradeReceipt[]>([])
-  const [status, setStatus] = useState('')
+  const [lastSettlement, setLastSettlement] = useState<TradeReceipt['signature']>()
   const [balanceError, setBalanceError] = useState('')
   const [historyError, setHistoryError] = useState('')
   const [historyLoaded, setHistoryLoaded] = useState(false)
@@ -55,10 +54,7 @@ export function HoldingsConsole({ account, tokens, deployments, executionSol, re
     return readExecutionHoldings(devnetRpc, account.execution.signer.address, tokens).then(balances => {
       if (stale()) return
       requireCurrent()
-      for (const [mint, amount] of balances) {
-        const key = sessionMarkets.register(owner, mint)
-        sessionMarkets.setExecutionBalance(key, amount)
-      }
+      for (const mint of balances.keys()) sessionMarkets.register(owner, mint)
       setAmounts(balances)
       setBalanceError('')
     }).catch(error => {
@@ -98,7 +94,7 @@ export function HoldingsConsole({ account, tokens, deployments, executionSol, re
     request.current += 1
     setAmounts(previous => new Map(previous).set(receipt.mint, amount))
     setTrades(previous => [receipt, ...previous.filter(trade => trade.signature !== receipt.signature)])
-    setStatus('Trade finalized. Soly verified both transfers and the network fee.')
+    setLastSettlement(receipt.signature)
     try {
       saveTrade(window.localStorage, owner, receipt)
     } catch {
@@ -106,15 +102,23 @@ export function HoldingsConsole({ account, tokens, deployments, executionSol, re
     }
   }
 
+  const demoTickers = new Map(tokens.map(token => [token.mint, token.ticker]))
+  const demoTrades = trades.filter(trade => demoTickers.has(trade.mint))
   const positions = tokens.map(token => {
     const snapshot = sessionMarkets.snapshot(marketKey(owner, token.mint))
     const reserves = snapshot?.reserves ?? INITIAL_RESERVES
     const amount = amounts.get(token.mint)
-    const active = amount !== undefined && isActivePosition(amount, reserves)
-    const performance = positionPerformance(BigInt(token.creatorAmount), amount, reserves, trades.filter(trade => trade.mint === token.mint))
-    return { token, amount, active, graduated: snapshot?.graduatedAt != null, performance }
+    const performance = positionPerformance(BigInt(token.creatorAmount), amount, reserves, demoTrades.filter(trade => trade.mint === token.mint))
+    return { token, amount, graduated: snapshot?.graduatedAt != null, performance }
   })
-  const active = positions.filter(position => position.active)
+
+  useEffect(() => {
+    for (const { token, amount, performance } of positions) {
+      if (amount !== undefined) sessionMarkets.setPositionClosed(marketKey(owner, token.mint), performance.closed)
+    }
+  }, [positions, owner])
+
+  const active = positions.filter(position => !position.performance.closed)
   const selected = (active.find(position => position.token.mint === selectedMint) ?? active[0])?.token
   const tokenValue = addKnown(positions.map(position => position.performance.value))
   const totalValue = tokenValue === null || executionSol === undefined ? null : tokenValue + executionSol
@@ -160,13 +164,12 @@ export function HoldingsConsole({ account, tokens, deployments, executionSol, re
                   {token.name} ({token.ticker})
                 </button>
                 <dl className="position-stats">
-                  <dt>Tokens</dt><dd>{formatTokens(amount!)}</dd>
+                  <dt>Tokens</dt><dd>{amount === undefined ? 'Unavailable' : formatTokens(amount)}</dd>
                   <dt>Est. value</dt><dd>{sol(performance.value)}</dd>
                   <dt>Open P&amp;L</dt><dd>{sol(performance.unrealized)}</dd>
                 </dl>
               </li>
             ))}</ul>}
-            <p>Positions at or below a simulated $0.01 are archived using a fixed ${REFERENCE_USD_PER_SOL} per SOL reference rate.</p>
           </section>
           <div className="panel-stack">
             <TradeConsole token={selected} account={account} requireCurrent={requireCurrent}
@@ -175,10 +178,10 @@ export function HoldingsConsole({ account, tokens, deployments, executionSol, re
         </div>
         <section className="panel" aria-labelledby="confirmed-trades-title">
           <h3 id="confirmed-trades-title">Confirmed trades</h3>
-          {status && <p role="status">{status}</p>}
+          {demoTrades.some(trade => trade.signature === lastSettlement) && <p role="status">Trade finalized. Soly verified both transfers and the network fee.</p>}
           {historyError && <p role="status">{historyError}</p>}
-          {trades.length === 0 ? <p>No confirmed trades saved.</p> : <ul>{trades.map(trade => <li key={trade.signature}>
-            {trade.direction === 'buy' ? 'Buy' : 'Sell'} · {formatTokens(BigInt(trade.tokenAmount))} {deployments.find(token => token.mint === trade.mint)?.ticker ?? trade.mint}
+          {demoTrades.length === 0 ? <p>No confirmed trades in this demo.</p> : <ul>{demoTrades.map(trade => <li key={trade.signature}>
+            {trade.direction === 'buy' ? 'Buy' : 'Sell'} · {formatTokens(BigInt(trade.tokenAmount))} {demoTickers.get(trade.mint)}
             {' · '}{sol(BigInt(trade.solAmount))} · Fee {sol(BigInt(trade.fee))}
             {' · '}<a href={devnetExplorer('tx', trade.signature)} target="_blank" rel="noreferrer">Transaction</a>
           </li>)}</ul>}

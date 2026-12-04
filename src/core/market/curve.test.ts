@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { INITIAL_RESERVES, quoteCurve, sellAmount } from './curve'
+import { cappedBuyAmount, INITIAL_RESERVES, MAX_PRICE_MULTIPLIER, quoteCurve, sellAmount } from './curve'
 
 test('buy and sell round down in base units and preserve the reserve product', () => {
   const buy = quoteCurve(INITIAL_RESERVES, 'buy', 10_000_000n)
@@ -33,4 +33,14 @@ test('sell presets use current real holdings and round down without overselling'
   expect(sellAmount(11n, 100)).toBe(11n)
   expect(() => sellAmount(1n, 25)).toThrow('not enough')
   expect(() => sellAmount(100n, 101)).toThrow('Choose')
+})
+
+test('the first lamport over a 10× spot price is rejected and selling restores headroom', () => {
+  const amount = cappedBuyAmount(INITIAL_RESERVES, 20_000_000_000n)
+  const quote = quoteCurve(INITIAL_RESERVES, 'buy', amount)
+  expect(quote.after.sol * INITIAL_RESERVES.tokens <= quote.after.tokens * INITIAL_RESERVES.sol * MAX_PRICE_MULTIPLIER).toBe(true)
+  expect(() => quoteCurve(INITIAL_RESERVES, 'buy', amount + 1n)).toThrow('10× launch price cap')
+  expect(cappedBuyAmount(quote.after, 10_000n)).toBe(0n)
+  const sell = quoteCurve(quote.after, 'sell', 1_000_000_000_000n)
+  expect(cappedBuyAmount(sell.after, 10_000n)).toBe(10_000n)
 })

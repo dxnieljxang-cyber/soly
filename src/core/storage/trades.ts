@@ -9,6 +9,7 @@ function isTradeReceipt(value: unknown): value is TradeReceipt {
   return typeof receipt.signature === 'string' && isSignature(receipt.signature) &&
     typeof receipt.mint === 'string' && isAddress(receipt.mint) &&
     (receipt.direction === 'buy' || receipt.direction === 'sell') &&
+    (receipt.executionTokensAfter === undefined || (typeof receipt.executionTokensAfter === 'string' && /^\d+$/.test(receipt.executionTokensAfter))) &&
     [receipt.slot, receipt.solAmount, receipt.tokenAmount, receipt.fee].every(item => typeof item === 'string' && /^\d+$/.test(item))
 }
 

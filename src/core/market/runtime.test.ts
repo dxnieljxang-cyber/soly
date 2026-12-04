@@ -88,7 +88,10 @@ test.each([false, true])('larger simulated trades make sharp moves in both direc
   const runtime = createMarketRuntime(() => draws.shift() ?? 0.50, () => time)
   const key = runtime.register('owner', 'mint')
   runtime.activate('owner')
-  if (graduated) runtime.applySettled(key, quoteCurve(runtime.read(key), 'buy', GRADUATION_RAISE), receipt)
+  if (graduated) {
+    runtime.applySettled(key, quoteCurve(runtime.read(key), 'buy', GRADUATION_RAISE), receipt)
+    runtime.applySettled(key, quoteCurve(runtime.read(key), 'sell', INITIAL_RESERVES.tokens / 4n), receipt)
+  }
   const originalPrice = priceInSol(runtime.read(key))
 
   draws.push(0.10, 0.10, 0.50)
@@ -107,19 +110,24 @@ test.each([false, true])('larger simulated trades make sharp moves in both direc
   expect(runtime.read(key).tokens).toBeGreaterThan(0n)
 })
 
-test('the sizing cap limits large buys when virtual liquidity grows', () => {
+test('large synthetic buys reach the price cap and simulated activity keeps moving', () => {
   let time = 0
   const draws: number[] = []
   const runtime = createMarketRuntime(() => draws.shift() ?? 0.50, () => time)
   const key = runtime.register('owner', 'mint')
   runtime.activate('owner')
-  runtime.applySettled(key, quoteCurve(runtime.read(key), 'buy', 97_000_000_000n), receipt)
+  runtime.applySettled(key, quoteCurve(runtime.read(key), 'buy', GRADUATION_RAISE), receipt)
 
   draws.push(0.10, 0.10, 0.99)
   time += 6_000
   runtime.tick()
-  expect(runtime.snapshot(key)?.events.at(-1)?.quote.solAmount).toBeLessThanOrEqual(10_800_000_000n)
-  expect(runtime.snapshot(key)?.events.at(-1)?.quote.solAmount).toBeGreaterThan(10_000_000_000n)
+  expect(priceInSol(runtime.read(key))).toBeCloseTo(priceInSol(INITIAL_RESERVES) * 10, 15)
+  expect(runtime.snapshot(key)?.events.at(-1)?.quote.direction).toBe('buy')
+  draws.push(0.10, 0.10, 0.99)
+  time += 6_000
+  runtime.tick()
+  expect(runtime.snapshot(key)?.events.at(-1)?.quote.direction).toBe('sell')
+  expect(priceInSol(runtime.read(key))).toBeLessThan(priceInSol(INITIAL_RESERVES) * 10)
 })
 
 test('accepted events drive the chart, volume, liquidity and market cap', () => {
@@ -152,7 +160,7 @@ test('accepted events drive the chart, volume, liquidity and market cap', () => 
   expect(() => runtime.applySettled(key, realBuy, receipt)).toThrow('reserves changed')
 })
 
-test('graduation happens once at 8.5 net SOL and schedules trades four times faster', () => {
+test('graduation happens once at 6 net SOL and schedules trades four times faster', () => {
   function timeUntilNextTrade(graduate: boolean) {
     let time = 0
     const runtime = createMarketRuntime(() => 0.5, () => time)
@@ -216,41 +224,38 @@ test('event history stays bounded while session volume and count include all tra
   const key = runtime.register('owner', 'mint')
   runtime.activate('owner')
   let volume = 0n
-  for (let tick = 0; tick < 180; tick += 1) {
+  for (let tick = 0; tick < 340; tick += 1) {
     time += 6_000
     runtime.tick()
     volume += runtime.snapshot(key)!.events.at(-1)!.quote.solAmount
   }
   const snapshot = runtime.snapshot(key)!
-  expect(snapshot.tradeCount).toBe(180)
+  expect(snapshot.tradeCount).toBe(340)
   expect(snapshot.events).toHaveLength(120)
-  expect(snapshot.events[0].sequence).toBe(61)
+  expect(snapshot.events[0].sequence).toBe(221)
   expect(snapshot.volume).toBe(volume)
-  expect(snapshot.candles[0].time).toBeGreaterThan(time - CANDLE_INTERVAL_MS * CANDLE_WINDOW)
+  expect(snapshot.candles[0].time).toBeGreaterThan(time - CANDLE_INTERVAL_MS * (CANDLE_WINDOW + 60))
   expect(snapshot.candles.at(-1)?.close).toBe(priceInSol(snapshot.reserves))
 })
 
-test('zero and dust holdings archive their markets and reset clears only the requested owner', () => {
+test('only positions marked closed pause their markets and reset clears the requested owner', () => {
   let time = 0
   const runtime = createMarketRuntime(() => 0.5, () => time)
-  const zero = runtime.register('first', 'zero')
-  const dust = runtime.register('first', 'dust')
+  const closed = runtime.register('first', 'closed')
   const active = runtime.register('first', 'active')
   const other = runtime.register('second', 'active')
   runtime.activate('first')
   runtime.activate('second')
-  runtime.setExecutionBalance(zero, 0n)
-  runtime.setExecutionBalance(dust, 1_000_000n)
-  runtime.setExecutionBalance(active, 50_000_000_000_000n)
+  runtime.setPositionClosed(closed, true)
   time += 6_000
   runtime.tick()
-  expect([zero, dust, active, other].map(key => runtime.snapshot(key)?.tradeCount)).toEqual([0, 0, 1, 1])
+  expect([closed, active, other].map(key => runtime.snapshot(key)?.tradeCount)).toEqual([0, 1, 1])
   const version = runtime.resetVersion('first')
   const otherSnapshot = runtime.snapshot(other)
   runtime.reset('first')
   expect(runtime.resetVersion('first')).toBe(version + 1)
   expect(runtime.resetVersion('second')).toBe(0)
-  expect([zero, dust, active].map(key => runtime.snapshot(key))).toEqual([null, null, null])
+  expect([closed, active].map(key => runtime.snapshot(key))).toEqual([null, null])
   expect(runtime.snapshot(other)).toBe(otherSnapshot)
   const fresh = runtime.register('first', 'new')
   expect(runtime.snapshot(fresh)).toMatchObject({ tradeCount: 0, reserves: INITIAL_RESERVES })

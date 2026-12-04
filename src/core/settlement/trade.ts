@@ -92,6 +92,7 @@ export interface TradeReceipt {
   solAmount: string
   tokenAmount: string
   fee: string
+  executionTokensAfter?: string
 }
 
 export function verifySettlement(transaction: ConfirmedTransaction, accounts: TradeAccounts, quote: CurveQuote) {
@@ -192,12 +193,13 @@ async function settlePreparedTrade({ rpc, prepared, requireCurrent, onPending }:
         throw new SettlementVerificationError('The trade finalized, but Soly could not verify both transfers. Check the Explorer receipt before trading again.')
       }
       sessionMarkets.applySettled(key, quote, signature)
-      sessionMarkets.setExecutionBalance(key, verified.balances.executionTokens)
+      sessionMarkets.setPositionClosed(key, verified.balances.executionTokens === 0n)
       return {
         balances: verified.balances,
         receipt: {
           signature, mint: accounts.mint, direction: quote.direction, slot: details.slot.toString(),
           solAmount: quote.solAmount.toString(), tokenAmount: quote.tokenAmount.toString(), fee: verified.fee.toString(),
+          executionTokensAfter: verified.balances.executionTokens.toString(),
         },
       }
     }

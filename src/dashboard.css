@@ -98,6 +98,12 @@ fieldset { min-inline-size: 0; }
 .position-stats { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .2rem .5rem; margin: .5rem 0 0; }
 .position-stats dd { text-align: right; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .position-stats dd + dt { margin-top: 0; }
+.market-chart { margin-inline: 0; }
+.market-chart canvas { display: block; width: 100%; height: auto; cursor: crosshair; touch-action: pan-y; }
+.market-chart canvas:active { cursor: grabbing; }
+.chart-toolbar { display: flex; gap: .3rem; flex-wrap: wrap; }
+.chart-toolbar [aria-pressed="true"] { font-weight: bold; border-color: #475569; }
+.market-chart figcaption { font-variant-numeric: tabular-nums; }
 #assisted-deployment { scroll-margin-top: calc(var(--header-height) + 1rem); }
 
 .monitor-channel, .monitor-activity { background: #f8f9fb; }

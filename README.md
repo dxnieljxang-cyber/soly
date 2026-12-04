@@ -53,9 +53,9 @@ The execution wallet pays the network fee. The treasury needs real devnet SOL fo
 
 ## Phase 5 market demo
 
-1. Sign in with the Phantom account used for deployment and find **Simulated market** under **Trade on devnet**. The chart uses one-second candlesticks and updates with each accepted trade, about every two seconds before graduation.
+1. Sign in with the Phantom account used for deployment and find **Simulated market** in **Holdings**. The chart defaults to **1s** and also offers **5s**, **15s** and **1m** candles. Drag left or right to pan through available history, hover for OHLC, and use **Back to live** to follow new candles.
 2. Select a different mint if you have more than one. Each mint has an independent directional profile and keeps running while you view another mint. Opening a trade review pauses that mint for up to 30 seconds or through settlement if you confirm.
-3. A market graduates at **8.5 net virtual SOL raised** above its **3 SOL** starting reserve. The progress bar stays full, and simulated trades are scheduled roughly four times as often.
+3. The simulated spot price is capped at **10×** the launch price in SOL. Graduation triggers at **6 net virtual SOL raised** above the **3 SOL** starting reserve. The progress bar stays full, and simulated trades are scheduled roughly four times as often.
 
 Market history lives in the current browser session. Reloading starts fresh markets and keeps confirmed trades in local history. The feed labels simulated events and links settled trades to devnet Explorer.
 
@@ -73,9 +73,9 @@ The editable dataset is in [fixture.ts](src/core/trends/fixture.ts). Soly anchor
 
 1. Sign in with the same Phantom account. Under **Holdings**, check the active token balances, reference portfolio value, and real available devnet SOL. Reference P&L uses average cost with a launch-value basis for creator tokens. **Actual net SOL from confirmed trades** reports trade proceeds and costs after fees.
 2. In **Trade on devnet**, choose a demo token you want to exit. Select **Sell** and **100% (sell all)**, then review the payout and fee. The treasury needs enough devnet SOL to cover the quoted payout. Confirm once and wait for finalization. The position should disappear while its **Confirmed trades** entry and public transaction link remain.
-3. To save your current filters and start/stop choice, click **Save Monitor preferences** under **Settings**. Click **Reset demo**, then **Confirm demo reset**. Check that **Holdings** has zero active positions and that both wallet balances, settings, confirmed trades and deployment receipts remain available.
+3. To save your current filters and start/stop choice, click **Save Monitor preferences** under **Settings**. Click **Reset demo**, then **Confirm demo reset**. Check that the demo's active positions, confirmed trades and deployment list clear. Wallet balances, settings and saved records are preserved.
 
-Reset clears the tab’s active positions and deployment list. Closing the Soly tab and opening a new one starts an empty demo. Refreshing the same tab keeps its active deployment list and restarts the simulations. Browser session restore can bring back the original tab. Wallets, balances, preferences and confirmed records persist. The one-cent archive threshold uses a fixed reference rate of $100 per SOL for the classroom simulation.
+Reset clears the tab’s positions, deployment list and visible confirmed trades. Closing the Soly tab and opening a new one starts an empty demo. Refreshing the same tab keeps its active deployment list and restarts the simulations. Browser session restore can bring back the original tab. Wallets, balances, preferences and confirmed records persist. A price drop leaves the position visible until confirmed sales empty it.
 
 ## Phase 8 dashboard
 

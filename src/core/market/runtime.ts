@@ -1,9 +1,8 @@
 import type { Signature } from '@solana/kit'
 import { WalletError } from '../blockchain/network'
 import { TOKEN_SUPPLY } from '../deployment/token'
-import { isActivePosition } from '../holdings/portfolio'
 import { recordCandle, type Candle } from './candles'
-import { INITIAL_RESERVES, priceInSol, quoteCurve, type CurveQuote, type Reserves } from './curve'
+import { cappedBuyAmount, INITIAL_RESERVES, priceInSol, quoteCurve, type CurveQuote, type Reserves } from './curve'
 
 const profiles = {
   bullish: { buyChance: 0.72, buyBps: [180, 780], sellBps: [180, 650], delay: [1800, 2000] },
@@ -11,13 +10,12 @@ const profiles = {
   declining: { buyChance: 0.27, buyBps: [140, 550], sellBps: [220, 900], delay: [2000, 2200] },
 } as const
 
-export const GRADUATION_RAISE = 8_500_000_000n
+export const GRADUATION_RAISE = 6_000_000_000n
 export const GRADUATED_FREQUENCY_MULTIPLIER = 4
 const LARGE_TRADE_CHANCE = 0.34
 const LARGE_TRADE_BPS = [1_600, 3_600] as const
 const LAUNCH_BUY_BPS = [450, 1_400] as const
 const LAUNCH_SELL_BPS = [350, 900] as const
-const MAX_SIZING_RESERVE = 10n * INITIAL_RESERVES.sol
 const MAX_EVENTS = 120
 type Profile = keyof typeof profiles
 type EventOrigin = { source: 'simulated' } | { source: 'settled'; signature: Signature }
@@ -44,7 +42,7 @@ interface Market {
   snapshot: MarketSnapshot
   nextAt: number
   holds: number
-  executionTokens?: bigint
+  closed: boolean
 }
 
 export const marketKey = (owner: string, mint: string) => `${owner}:${mint}`
@@ -103,7 +101,7 @@ export function createMarketRuntime(random = Math.random, now = Date.now) {
     if (markets.has(key)) return key
     const createdAt = now()
     const market: Market = {
-      owner, nextAt: createdAt, holds: 0,
+      owner, nextAt: createdAt, holds: 0, closed: false,
       snapshot: {
         profile: nextProfile(owner), createdAt, initialBiasUntil: createdAt + between([60_000, 120_000]),
         reserves: INITIAL_RESERVES, events: [], candles: [], tradeCount: 0, volume: 0n, graduatedAt: null,
@@ -141,9 +139,8 @@ export function createMarketRuntime(random = Math.random, now = Date.now) {
   function tick() {
     const time = now()
     for (const [key, market] of markets) {
-      if (!active.has(market.owner) || market.holds > 0 || time < market.nextAt) continue
+      if (!active.has(market.owner) || market.closed || market.holds > 0 || time < market.nextAt) continue
       const { reserves, profile, initialBiasUntil } = market.snapshot
-      if (market.executionTokens !== undefined && !isActivePosition(market.executionTokens, reserves)) continue
       const launch = time < initialBiasUntil
       const settings = profiles[profile]
       const buying = random() < (launch ? 0.78 : settings.buyChance)
@@ -151,13 +148,13 @@ export function createMarketRuntime(random = Math.random, now = Date.now) {
         ? (launch ? LAUNCH_BUY_BPS : settings.buyBps)
         : (launch ? LAUNCH_SELL_BPS : settings.sellBps)
       const size = random() < LARGE_TRADE_CHANCE ? LARGE_TRADE_BPS : usualSize
-      // Scale synthetic sizes with liquidity but cap the sizing reserve to limit runaway growth.
-      const sizingReserve = reserves.sol > MAX_SIZING_RESERVE ? MAX_SIZING_RESERVE : reserves.sol
-      const budget = sizingReserve * BigInt(between(size)) / 10_000n
-      const input = buying ? budget : reserves.tokens * budget / reserves.sol
+      const budget = reserves.sol * BigInt(between(size)) / 10_000n
+      const cappedBuy = buying ? cappedBuyAmount(reserves, budget) : 0n
       let quote: CurveQuote
       try {
-        quote = quoteCurve(reserves, buying ? 'buy' : 'sell', input)
+        quote = cappedBuy > 0n
+          ? quoteCurve(reserves, 'buy', cappedBuy)
+          : quoteCurve(reserves, 'sell', reserves.tokens * budget / reserves.sol)
       } catch (error) {
         if (!(error instanceof WalletError)) throw error
         schedule(market, time)
@@ -173,9 +170,9 @@ export function createMarketRuntime(random = Math.random, now = Date.now) {
     read: (key: string) => snapshot(key)?.reserves ?? INITIAL_RESERVES,
     assertCurrent,
     tick,
-    setExecutionBalance(key: string, tokens: bigint) {
+    setPositionClosed(key: string, closed: boolean) {
       const market = markets.get(key)
-      if (market) market.executionTokens = tokens
+      if (market) market.closed = closed
     },
     resetVersion: (owner: string) => resetVersions.get(owner) ?? 0,
     reset(owner: string) {

@@ -436,7 +436,7 @@ function AccountWallets({
           <TrendActivity key={demoVersion} monitor={monitor} />
         </div>
       </div>,
-      Holdings: <HoldingsConsole account={account} tokens={demoTokens} deployments={deployments} executionSol={balances?.execution}
+      Holdings: <HoldingsConsole account={account} tokens={demoTokens} executionSol={balances?.execution}
         requireCurrent={requireCurrent} refreshWallet={refresh} onTradeBusy={setTrading} />,
       Settings: <section aria-labelledby="settings-title">
         <h2 id="settings-title">Settings</h2>

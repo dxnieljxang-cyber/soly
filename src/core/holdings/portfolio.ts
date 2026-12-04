@@ -1,15 +1,8 @@
 import { INITIAL_RESERVES, type Reserves } from '../market/curve'
 import type { TradeReceipt } from '../settlement/trade'
 
-export const REFERENCE_USD_PER_SOL = 100
-const DUST_LAMPORTS = 10_000_000n / BigInt(REFERENCE_USD_PER_SOL)
-
 export function referenceValue(tokens: bigint, reserves: Reserves) {
   return tokens * reserves.sol / reserves.tokens
-}
-
-export function isActivePosition(tokens: bigint, reserves: Reserves) {
-  return referenceValue(tokens, reserves) > DUST_LAMPORTS
 }
 
 export function positionPerformance(creatorTokens: bigint, confirmedTokens: bigint | undefined, reserves: Reserves, trades: readonly TradeReceipt[]) {
@@ -47,8 +40,12 @@ export function positionPerformance(creatorTokens: bigint, confirmedTokens: bigi
 
   const value = confirmedTokens === undefined ? null : referenceValue(confirmedTokens, reserves)
   const reconciled = complete && confirmedTokens === trackedTokens
+  const lastTrade = ordered.at(-1)
+  const closed = confirmedTokens === 0n && lastTrade?.direction === 'sell' &&
+    (lastTrade.executionTokensAfter === undefined ? reconciled : lastTrade.executionTokensAfter === '0')
   return {
     value,
+    closed,
     basis: reconciled ? basis : null,
     realized: reconciled ? realized : null,
     unrealized: reconciled && value !== null ? value - basis : null,

@@ -1,7 +1,7 @@
 import { parseTransferSolInstruction, SYSTEM_PROGRAM_ADDRESS } from '@solana-program/system'
 import { AccountState, getTokenEncoder, parseTransferCheckedInstruction, TOKEN_PROGRAM_ADDRESS } from '@solana-program/token'
 import {
-  blockhash, generateKeyPairSigner, getBase64Decoder, getBase64Encoder, getTransactionDecoder,
+  blockhash, generateKeyPairSigner, getBase64Decoder, getBase64Encoder, getTransactionDecoder, signature,
   type Address,
 } from '@solana/kit'
 import { expect, test, vi } from 'vitest'
@@ -119,6 +119,7 @@ test('sell-all settles the full verified balance in one atomic transaction', asy
   const prepared = await service.review('sell', 100)
   const result = await settleTrade({ ...service, prepared, onPending: vi.fn(), requireCurrent: () => {} })
   expect(result.receipt.tokenAmount).toBe(starting.executionTokens.toString())
+  expect(result.receipt.executionTokensAfter).toBe('0')
   expect(result.balances.executionTokens).toBe(0n)
   expect(result.balances.treasuryTokens).toBe(starting.executionTokens + starting.treasuryTokens)
   expect(service.sendTransaction).toHaveBeenCalledTimes(1)
@@ -187,5 +188,15 @@ test('stale sell holdings, expired quotes, and insufficient funds never reach br
   service.balances.executionTokens -= 1n
   service.balances.treasurySol = 0n
   await expect(settleTrade(request)).rejects.toThrow('insufficient devnet SOL')
+  expect(service.sendTransaction).not.toHaveBeenCalled()
+})
+
+test('a buy that would cross the price cap fails during quote review', async () => {
+  const service = await fixture()
+  const key = sessionMarkets.register(service.account.owner, service.token.mint)
+  const nearCap = quoteCurve(INITIAL_RESERVES, 'buy', 6_480_000_000n)
+  sessionMarkets.applySettled(key, nearCap, signature('1'.repeat(64)))
+  await expect(service.review('buy')).rejects.toThrow('10× launch price cap')
+  expect(sessionMarkets.read(key)).toBe(nearCap.after)
   expect(service.sendTransaction).not.toHaveBeenCalled()
 })
