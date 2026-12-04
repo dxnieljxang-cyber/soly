@@ -128,10 +128,12 @@ export function TrendMonitor({ monitor, filters, setFilters, onDeploy, deploymen
           const growth = growthPercent(trend)
           return (
             <li className="trend-row" key={trend.id} id={`trend-${trend.id}`}>
-              <h3>{trend.title}</h3>
+              <header className="trend-heading">
+                <h3>{trend.title}</h3>
+                <time dateTime={new Date(trend.timestamp).toISOString()}>{dateTime.format(trend.timestamp)}</time>
+              </header>
               <button type="button" className="button-accent" aria-label={`Deploy from ${trend.title}`} disabled={deploymentBusy} onClick={() => onDeploy(trend)}>Deploy</button>
               <p className="trend-meta">
-                <time dateTime={new Date(trend.timestamp).toISOString()}>{dateTime.format(trend.timestamp)}</time>
                 <span>{countFormat.format(trend.tweetCount)} tweets</span>
                 <span className={growth > 0 ? 'pnl-positive' : growth < 0 ? 'pnl-negative' : undefined}>{growth.toFixed(1)}% growth</span>
               </p>

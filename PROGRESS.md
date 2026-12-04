@@ -255,3 +255,7 @@ Activity sits between Holdings and Settings. It shows confirmed trade receipts a
 ### Holdings tab polish · 2026-12-04
 
 The token strip uses evenly sized, rounded tabs, a deeper background, and a selected tab that connects visually to the chart. Tickers have separate labels and long names truncate within the tab. TypeScript, all 63 tests, and the production build passed. Isolated Chrome checked spacing at 1440px, long-name truncation and horizontal scrolling at 320px, and that keyboard selection brings the active tab into view. No transaction was broadcast.
+
+### Monitor feed grouping · 2026-12-04
+
+Trends are spaced as individual messages with subtle backgrounds and timestamps beside their titles. TypeScript, all 63 tests, and the production build passed. Isolated Chrome verified desktop and mobile spacing, newest-at-bottom scrolling, Jump to latest, and the trend's assisted deployment action with mocked data.
