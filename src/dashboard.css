@@ -605,8 +605,14 @@ summary { font-weight: 500; }
   gap: .25rem .75rem;
 }
 .chart-title span { color: var(--muted); font-size: .76rem; line-height: 1.45; }
-.chart-readout { color: var(--muted); font: .73rem/1.55 var(--mono); }
-.chart-candle { display: flex; flex-wrap: wrap; gap: .1rem .6rem; }
+.chart-readout { flex: 0 1 36rem; min-width: 0; color: var(--muted); font: .73rem/1.55 var(--mono); }
+.chart-candle {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 6.25rem), 1fr));
+  grid-auto-rows: 1.35rem;
+  gap: .1rem .6rem;
+}
+.chart-candle > * { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .chart-candle .compact-number { color: var(--text); }
 .bond-status {
   padding: .3rem .55rem;

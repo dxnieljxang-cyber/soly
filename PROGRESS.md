@@ -287,3 +287,11 @@ Activity checks for confirmed devnet wallet balance changes on entry and every 1
 Markets now start from the current demo's verified deployment receipts. A stalled devnet holdings lookup previously left both the chart and market tape waiting. Holdings still reports unavailable balances, and real trades still require successful devnet balance checks. Reset clears active charts and markets.
 
 `npm run typecheck`, `npm test` (65 tests in 14 files), and `npm run build` passed. The existing Vite chunk-size warning remains. An isolated Chrome check reproduced the stall before the fix. After the fix, mocked devnet balance failures left the chart drawing candles and the tape updating. The check also verified navigation, the 5-second chart, quote rejection during the outage, balance recovery, and reset. No browser errors or live transactions occurred. Publishing remains paused.
+
+### Dashboard regression and chart hover · 2026-12-04
+
+Chrome reproduced a 22 px chart jump when the cursor crossed between candles and empty intervals at 390 px. The chart now keeps its range, timestamp, and OHLC cells in a stable layout. Pointer tests found no chart geometry changes at 320, 390, 540, 1024, and 1440 px.
+
+- `npm run typecheck`, `npm test` (65 tests in 14 files), and `npm run build` passed. The production preview rendered under `/soly/`. The existing Vite chunk-size warning remains.
+- Isolated Chrome covered Phantom gating and reconnect, execution and treasury address copy, key export confirmation, withdrawal validation and mocked confirmation, trend filters and activity scrolling, saved monitoring and creator allocation, deployment review and timer success and failure, token selection, chart intervals and navigation, market activity during a balance outage, simulated graduation, buy and sell-all, P&L, transaction receipts, wallet movement refresh, reset, tab isolation, desktop and mobile layouts, and saved themes. No real transaction was broadcast in these checks.
+- Live devnet returned the previously shared withdrawal, mint, buy, and sell as finalized. Unsigned simulations passed for metadata deployment, buy, and sell. The first sell simulation request was rate limited and passed on retry. A fresh funded run was blocked by HTTP 410 from the public devnet faucet. GitHub Pages publishing remains paused.

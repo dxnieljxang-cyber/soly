@@ -202,16 +202,18 @@ export function PriceChart({ candles, graduated }: { candles: readonly Candle[];
           <span id={helpId}>Scroll to zoom · Drag to pan · Hover for candle values</span>
         </div>
         <div className="chart-readout" role="group" aria-label="Chart range and candle values">
-          {series.length > 0 && <div className="chart-time-range">{clockTime.format(viewport.start)}–{clockTime.format(viewport.end)} · SOL per token</div>}
-          {readout ? (
-            <div className="chart-candle">
+          <div className="chart-time-range">{series.length
+            ? `${clockTime.format(viewport.start)}–${clockTime.format(viewport.end)} · SOL per token`
+            : 'Waiting for the first candle.'}</div>
+          <div className="chart-candle">
+            {readout ? (
               <time dateTime={new Date(readout.time).toISOString()}>{clockTime.format(readout.time)}</time>
-              <span>Open <CompactNumber value={readout.open} /></span>
-              <span>High <CompactNumber value={readout.high} /></span>
-              <span>Low <CompactNumber value={readout.low} /></span>
-              <span>Close <CompactNumber value={readout.close} /></span>
-            </div>
-          ) : <div>{series.length ? 'No trades in this interval.' : 'Waiting for the first candle.'}</div>}
+            ) : <span title={series.length ? 'No trades in this interval' : undefined}>{hoveredTime === undefined ? '—' : clockTime.format(hoveredTime)}</span>}
+            <span>Open {readout ? <CompactNumber value={readout.open} /> : '—'}</span>
+            <span>High {readout ? <CompactNumber value={readout.high} /> : '—'}</span>
+            <span>Low {readout ? <CompactNumber value={readout.low} /> : '—'}</span>
+            <span>Close {readout ? <CompactNumber value={readout.close} /> : '—'}</span>
+          </div>
         </div>
         {graduated && <span className="bond-status" role="status">Bond graduated</span>}
       </header>
