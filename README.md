@@ -26,7 +26,7 @@ In Windows PowerShell, use `npm.cmd` in place of `npm` if script execution is bl
 
 1. In Chrome, open Phantom. Under **Settings → Developer Settings**, enable **Testnet Mode** and choose **Solana Devnet**. Use a disposable Phantom account. [Phantom's testnet instructions](https://help.phantom.com/articles/5997313271699)
 2. Open the local Vite URL and click **Connect Phantom**. Approve the connection and sign the Soly sign-in message. Open **Wallet** in the header to find the execution address, and go to **Settings → Developer settings** for the treasury address.
-3. Copy the execution address and send it a small amount from Phantom using **Solana Devnet**. For the live check, **0.02 devnet SOL** is enough for the deposit and withdrawal. Go to **Activity** and click **Refresh wallet activity** to verify the confirmed deposit. If devnet SOL is unavailable, report the sign-in result and the funding blocker.
+3. Under **Wallet → Execution wallet**, use **Copy execution address** and send a small amount from Phantom using **Solana Devnet**. For the live check, **0.02 devnet SOL** is enough for the deposit and withdrawal. Click **Refresh balance** after the transfer confirms. Find its transaction under **Activity → Wallet movements**.
 4. In Soly, enter your disposable Phantom public address as the withdrawal destination and **0.01 SOL** as the amount. Verify there is no Phantom withdrawal prompt. Keep the tab open while it is pending, then confirm that the balance and the devnet Explorer transaction reflect the transfer and network fee.
 5. Disconnect and sign in again with the same Phantom account. Verify the public addresses and confirmed history are still present. If testing with a second Phantom account, sign in again and verify that its addresses and history are separate.
 
@@ -83,7 +83,7 @@ Reset clears the tab’s positions, deployment list and visible confirmed trades
 
 - **Monitor** opens after Phantom sign-in. The feeds show the latest entries at the bottom. Scroll up to load older entries from this session or use **Jump to latest**. Choose **Deploy** on a trend to use the adjacent deployment pane. Expand a current-demo token under **Deployment receipts** for its Explorer links.
 - **Holdings** lets you switch tokens using the tabs above the chart or the Positions list. Use the arrow keys to switch between focused token tabs. **Bond graduated** appears above the selected token's chart after graduation. The **Buy** tab shows available SOL and the **Sell** tab shows available tokens. The tape uses generated participant aliases.
-- **Activity** shows trade receipts and confirmed wallet movements. Trade receipts show SOL exchanged, the network fee and the net result. Select **All saved** to inspect an older receipt.
+- **Activity** shows trade receipts and confirmed wallet movements in separately scrollable panels. Trade receipts show SOL exchanged, the network fee and the net result. Select **All saved** to inspect an older receipt.
 - **Settings** groups Monitor and deployment preferences separately from the environment, developer funding and demo reset. Use **Wallet** in the header for deposit instructions, withdrawals and disconnect.
 
 The workspace keeps quotes, drafts, and market activity in the same browser session while you navigate. Each trade quote still expires after 30 seconds.

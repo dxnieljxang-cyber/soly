@@ -121,7 +121,7 @@ function drawChart(
   context.restore()
 }
 
-export function PriceChart({ candles }: { candles: readonly Candle[] }) {
+export function PriceChart({ candles, helpId }: { candles: readonly Candle[]; helpId: string }) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const drag = useRef<{ id: number; x: number; end: number; msPerPixel: number }>(undefined)
   const [size, setSize] = useState<Size>({ width: 0, height: 0, density: 1 })
@@ -214,7 +214,7 @@ export function PriceChart({ candles }: { candles: readonly Candle[] }) {
       </div>
       <canvas ref={canvas} width={Math.round(size.width * size.density)} height={Math.round(size.height * size.density)}
         tabIndex={0} role="img" aria-label="Candlestick chart. Time on the horizontal axis and SOL per token on the vertical axis."
-        aria-describedby="market-chart-help"
+        aria-describedby={helpId}
         onPointerDown={event => {
           if (event.button !== 0 || !event.isPrimary) return
           drag.current = { id: event.pointerId, x: chartPoint(event).x, end: viewport.end, msPerPixel: interval / step }
@@ -249,7 +249,6 @@ export function PriceChart({ candles }: { candles: readonly Candle[] }) {
           panTo(destination)
         }} />
       <figcaption>
-        <span id="market-chart-help">Scroll to zoom, drag to pan, or hover for candle values.</span>
         {series.length > 0 && <div>{clockTime.format(viewport.start)}–{clockTime.format(viewport.end)} · SOL per token</div>}
         {readout ? <div>
           {clockTime.format(readout.time)} · Open <CompactNumber value={readout.open} /> · High <CompactNumber value={readout.high} /> · Low <CompactNumber value={readout.low} /> · Close <CompactNumber value={readout.close} />

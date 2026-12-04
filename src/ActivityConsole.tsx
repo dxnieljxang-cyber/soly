@@ -31,10 +31,10 @@ export function ActivityConsole({ trades, deployments, sessionMints, walletHisto
   const visibleTrades = scope === 'all' ? trades : trades.filter(trade => sessionMints.has(trade.mint))
 
   return (
-    <section aria-labelledby="activity-title">
+    <section className="activity-workspace" aria-labelledby="activity-title">
       <h2 id="activity-title" className="workspace-title">Activity</h2>
       <div className="activity-grid">
-        <section className="panel" aria-labelledby="receipt-list-title">
+        <section className="panel activity-panel" aria-labelledby="receipt-list-title">
           <header className="activity-header">
             <h3 id="receipt-list-title">Trade receipts</h3>
             <select aria-label="Trade history range" value={scope} onChange={event => setScope(event.target.value)}>
@@ -43,69 +43,73 @@ export function ActivityConsole({ trades, deployments, sessionMints, walletHisto
             </select>
           </header>
           {tradeError && <p role="status">{tradeError}</p>}
-          {visibleTrades.length ? (
-            <ol className="ledger-list">
-              {visibleTrades.map(trade => {
-                const token = tokens.get(trade.mint)
-                const sold = trade.direction === 'sell'
-                const gross = BigInt(trade.solAmount)
-                const fee = BigInt(trade.fee)
-                return (
-                  <li key={trade.signature} className="receipt-row">
-                    <div className="receipt-heading">
-                      <p><span className={sold ? 'pnl-negative' : 'pnl-positive'}>{sold ? 'Sold' : 'Bought'}</span>{' '}
-                        <CompactNumber value={formatTokens(BigInt(trade.tokenAmount))} />{' '}
-                        {token?.ticker ?? 'tokens'} for {sol(gross)}</p>
-                      <a href={devnetExplorer('tx', trade.signature)} target="_blank" rel="noreferrer">Transaction</a>
-                    </div>
-                    <dl className="receipt-meta">
-                      <div><dt>Token</dt><dd><a href={devnetExplorer('address', trade.mint)} target="_blank" rel="noreferrer" title={trade.mint}>
-                        {token?.name ?? shortAddress(trade.mint)}
-                      </a></dd></div>
-                      <div><dt>Network fee</dt><dd>{sol(fee)}</dd></div>
-                      <div><dt>{sold ? 'Net received' : 'Total paid'}</dt><dd>{sol(sold ? gross - fee : gross + fee)}</dd></div>
-                      <div><dt>Slot</dt><dd>{trade.slot}</dd></div>
-                    </dl>
-                  </li>
-                )
-              })}
-            </ol>
-          ) : <p className="activity-empty">{scope === 'session' ? 'No confirmed trades this session.' : 'No saved trade receipts.'}</p>}
+          <div className="activity-scroll" role="region" aria-label="Trade receipt history" tabIndex={visibleTrades.length ? 0 : undefined}>
+            {visibleTrades.length ? (
+              <ol className="ledger-list">
+                {visibleTrades.map(trade => {
+                  const token = tokens.get(trade.mint)
+                  const sold = trade.direction === 'sell'
+                  const gross = BigInt(trade.solAmount)
+                  const fee = BigInt(trade.fee)
+                  return (
+                    <li key={trade.signature} className="receipt-row">
+                      <div className="receipt-heading">
+                        <p><span className={sold ? 'pnl-negative' : 'pnl-positive'}>{sold ? 'Sold' : 'Bought'}</span>{' '}
+                          <CompactNumber value={formatTokens(BigInt(trade.tokenAmount))} />{' '}
+                          {token?.ticker ?? 'tokens'} for {sol(gross)}</p>
+                        <a href={devnetExplorer('tx', trade.signature)} target="_blank" rel="noreferrer">Transaction</a>
+                      </div>
+                      <dl className="receipt-meta">
+                        <div><dt>Token</dt><dd><a href={devnetExplorer('address', trade.mint)} target="_blank" rel="noreferrer" title={trade.mint}>
+                          {token?.name ?? shortAddress(trade.mint)}
+                        </a></dd></div>
+                        <div><dt>Network fee</dt><dd>{sol(fee)}</dd></div>
+                        <div><dt>{sold ? 'Net received' : 'Total paid'}</dt><dd>{sol(sold ? gross - fee : gross + fee)}</dd></div>
+                        <div><dt>Slot</dt><dd>{trade.slot}</dd></div>
+                      </dl>
+                    </li>
+                  )
+                })}
+              </ol>
+            ) : <p className="activity-empty">{scope === 'session' ? 'No confirmed trades this session.' : 'No saved trade receipts.'}</p>}
+          </div>
         </section>
-        <section className="panel" aria-labelledby="wallet-activity-title">
+        <section className="panel activity-panel" aria-labelledby="wallet-activity-title">
           <header className="activity-header">
             <h3 id="wallet-activity-title">Wallet movements</h3>
             <button type="button" disabled={refreshing} onClick={onRefresh}>Refresh wallet activity</button>
           </header>
           {walletError && <p role="status">{walletError}</p>}
-          {walletHistory.length ? (
-            <ol className="ledger-list wallet-movements">
-              {walletHistory.map(record => {
-                const change = BigInt(record.change)
-                const label = record.wallet === executionAddress ? 'Execution' : 'Treasury'
-                const date = record.blockTime === null ? undefined : new Date(record.blockTime * 1000)
-                return (
-                  <li key={recordKey(record)} className="receipt-row">
-                    <div className="receipt-heading">
-                      <p>{label}{' · '}
-                        <span className={change > 0n ? 'pnl-positive' : change < 0n ? 'pnl-negative' : undefined}>
-                          {change > 0n ? '+' : ''}{sol(change)}
-                        </span>
-                      </p>
-                      <a href={devnetExplorer('tx', record.signature)} target="_blank" rel="noreferrer">Transaction</a>
-                    </div>
-                    <dl className="receipt-meta">
-                      <div><dt>Slot</dt><dd>{record.slot}</dd></div>
-                      {date && Number.isFinite(date.getTime()) && (
-                        <div><dt>Confirmed</dt><dd><time dateTime={date.toISOString()}>{activityDate.format(date)}</time></dd></div>
-                      )}
-                      {record.fee !== '0' && <div><dt>Network fee</dt><dd>{sol(BigInt(record.fee))}</dd></div>}
-                    </dl>
-                  </li>
-                )
-              })}
-            </ol>
-          ) : <p className="activity-empty">No confirmed wallet movements.</p>}
+          <div className="activity-scroll" role="region" aria-label="Wallet movement history" tabIndex={walletHistory.length ? 0 : undefined}>
+            {walletHistory.length ? (
+              <ol className="ledger-list wallet-movements">
+                {walletHistory.map(record => {
+                  const change = BigInt(record.change)
+                  const label = record.wallet === executionAddress ? 'Execution' : 'Treasury'
+                  const date = record.blockTime === null ? undefined : new Date(record.blockTime * 1000)
+                  return (
+                    <li key={recordKey(record)} className="receipt-row">
+                      <div className="receipt-heading">
+                        <p>{label}{' · '}
+                          <span className={change > 0n ? 'pnl-positive' : change < 0n ? 'pnl-negative' : undefined}>
+                            {change > 0n ? '+' : ''}{sol(change)}
+                          </span>
+                        </p>
+                        <a href={devnetExplorer('tx', record.signature)} target="_blank" rel="noreferrer">Transaction</a>
+                      </div>
+                      <dl className="receipt-meta">
+                        <div><dt>Slot</dt><dd>{record.slot}</dd></div>
+                        {date && Number.isFinite(date.getTime()) && (
+                          <div><dt>Confirmed</dt><dd><time dateTime={date.toISOString()}>{activityDate.format(date)}</time></dd></div>
+                        )}
+                        {record.fee !== '0' && <div><dt>Network fee</dt><dd>{sol(BigInt(record.fee))}</dd></div>}
+                      </dl>
+                    </li>
+                  )
+                })}
+              </ol>
+            ) : <p className="activity-empty">No confirmed wallet movements.</p>}
+          </div>
         </section>
       </div>
     </section>

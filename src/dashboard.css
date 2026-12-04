@@ -202,8 +202,10 @@ summary { font-weight: 500; }
   top: calc(100% + .4rem);
   width: min(29rem, calc(100vw - 2 * var(--spacing)));
   max-height: calc(100dvh - var(--header-height) - 1rem);
+  display: grid;
+  gap: 1rem;
   overflow: auto;
-  padding: 1.15rem;
+  padding: clamp(.9rem, 3vw, 1.35rem);
   border: 1px solid #49617e;
   border-radius: 10px;
   background: #1b2a3e;
@@ -211,6 +213,35 @@ summary { font-weight: 500; }
   scrollbar-color: #506782 #1b2a3e;
   scrollbar-width: thin;
 }
+.wallet-sheet-header, .wallet-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .55rem .65rem;
+}
+.wallet-sheet-header { justify-content: space-between; }
+.wallet-sheet-header h2, .wallet-section h3, .wallet-section p { margin: 0; }
+.wallet-sheet-header button, .wallet-actions button, .wallet-withdrawal button { font-size: .83rem; }
+.wallet-section, .wallet-account {
+  display: grid;
+  gap: .65rem;
+  min-width: 0;
+  padding-top: 1rem;
+  border-top: 1px solid var(--line);
+}
+.wallet-section p { font-size: .87rem; line-height: 1.65; }
+.wallet-section p.wallet-deposit-title { color: var(--accent); font-size: .93rem; }
+.wallet-deposit-address {
+  padding: .55rem .65rem;
+  border: 1px solid var(--divider);
+  border-radius: 5px;
+  background: var(--inset);
+  font: .84rem/1.55 var(--mono);
+}
+.wallet-section p.wallet-note, .wallet-account { color: var(--muted); font-size: .78rem; }
+.wallet-account { gap: .25rem; }
+.wallet-withdrawal label { font-size: .85rem; }
+.wallet-withdrawal button { justify-self: start; }
 
 .dashboard-nav {
   position: sticky;
@@ -222,9 +253,18 @@ summary { font-weight: 500; }
   padding: 1.2rem .65rem;
   min-height: calc(100dvh - var(--header-height));
 }
-.dashboard-version {
+.dashboard-footer {
   position: absolute;
   inset: auto auto .85rem 1.25rem;
+  display: grid;
+  gap: .55rem;
+}
+.dashboard-socials {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+}
+.dashboard-version {
   color: var(--muted);
   opacity: .73;
   font-size: .65rem;
@@ -262,7 +302,7 @@ summary { font-weight: 500; }
 .panel > :first-child, .wallet-sheet > :first-child { margin-top: 0; }
 .panel > :last-child, .wallet-sheet > :last-child { margin-bottom: 0; }
 .panel details + details { margin-top: .6rem; }
-.panel h3, .wallet-sheet h3 { margin-block: 1rem .55rem; }
+.panel h3 { margin-block: 1rem .55rem; }
 .panel > h3:first-child { margin-top: 0; }
 .panel form label, .wallet-sheet form label { display: grid; gap: .35rem; }
 .panel-stack, .monitor-grid, .trade-grid, .settings-grid, .activity-grid {
@@ -282,9 +322,34 @@ summary { font-weight: 500; }
 .activity-header { align-items: center; margin-bottom: .75rem; }
 .activity-header h3, .receipt-heading p { margin: 0; }
 .activity-header button, .activity-header select, .receipt-heading a { font-size: .82rem; }
+.activity-panel {
+  display: flex;
+  flex-direction: column;
+  min-block-size: 0;
+}
+.activity-scroll {
+  min-block-size: 10rem;
+  max-block-size: 55dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: .7rem;
+  border: 1px solid var(--divider);
+  border-radius: 8px;
+  background: rgb(10 18 30 / .35);
+  scrollbar-width: thin;
+}
+.activity-scroll > .activity-empty { margin: .15rem; }
 .receipt-heading { align-items: baseline; overflow-wrap: anywhere; }
 .ledger-list .receipt-row { padding-block: .75rem; }
 .receipt-row:last-child { padding-bottom: 0; }
+.ledger-list .receipt-row:first-child { border-top: 0; }
+.wallet-movements { display: grid; gap: .7rem; }
+.wallet-movements .receipt-row {
+  padding: .65rem .75rem;
+  border: 0;
+  border-radius: 6px;
+  background: #1b283a;
+}
 .receipt-meta { margin: .45rem 0 0; }
 .receipt-meta dd { font-size: .82rem; overflow-wrap: anywhere; }
 .activity-empty, .settings-grid p:not([role="status"]) { color: var(--muted); }
@@ -535,6 +600,8 @@ summary { font-weight: 500; }
 .trade-grid { padding: var(--spacing); }
 .chart-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .5rem; margin-bottom: .55rem; }
 .chart-heading h4 { margin: 0; }
+.chart-title { display: flex; align-items: baseline; flex-wrap: wrap; gap: .25rem .75rem; }
+.chart-title span { color: var(--muted); font-size: .76rem; line-height: 1.45; }
 .bond-status {
   padding: .3rem .55rem;
   border: 1px solid #438d6c;
@@ -555,7 +622,7 @@ summary { font-weight: 500; }
 .market-chart canvas {
   display: block;
   width: 100%;
-  height: clamp(280px, 47dvh, 520px);
+  height: clamp(340px, 58dvh, 660px);
   background: linear-gradient(146deg, #17273b, #111c2c 72%);
   cursor: crosshair;
   touch-action: pan-y;
@@ -634,6 +701,22 @@ summary { font-weight: 500; }
   .monitor-grid .feed-viewport { flex: 1; min-block-size: 10rem; block-size: 0; }
   .monitor-side .deployment-panel { max-block-size: max(12rem, 44dvh); overflow: auto; }
   .settings-grid, .activity-grid { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
+  .activity-workspace {
+    display: flex;
+    flex-direction: column;
+    block-size: max(29rem, calc(100dvh - var(--header-height) - 2 * var(--spacing)));
+  }
+  .activity-grid {
+    flex: 1;
+    min-block-size: 0;
+    grid-template-rows: minmax(0, 1fr);
+    align-items: stretch;
+  }
+  .activity-scroll {
+    flex: 1;
+    min-block-size: 0;
+    max-block-size: none;
+  }
   .trade-grid {
     grid-template-columns: minmax(0, 1fr) minmax(15rem, 26%);
     grid-template-areas: "chart rail" "market-details rail";
@@ -652,7 +735,7 @@ summary { font-weight: 500; }
     background: #172538f7;
     min-height: auto;
   }
-  .dashboard-version { display: none; }
+  .dashboard-footer { display: none; }
   .dashboard-nav button { padding-block: .43rem; }
   .dashboard-content { border-inline-start: 0; }
   #assisted-deployment { scroll-margin-top: calc(var(--header-height) + 4rem); }

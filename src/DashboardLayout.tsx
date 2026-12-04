@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { version } from '../package.json'
+import discordMark from './assets/discord.svg'
+import telegramMark from './assets/telegram.svg'
 import './dashboard.css'
 
 const pages = ['Monitor', 'Holdings', 'Activity', 'Settings'] as const
@@ -54,7 +56,13 @@ export function DashboardLayout({ wallet, panes, signedOut }: {
             {item}
           </button>
         ))}
-        <small className="dashboard-version">v{version} beta</small>
+        <div className="dashboard-footer">
+          <div className="dashboard-socials" aria-hidden="true">
+            <img src={discordMark} width="17" height="17" alt="" />
+            <img src={telegramMark} width="16" height="16" alt="" />
+          </div>
+          <small className="dashboard-version">v{version} beta</small>
+        </div>
       </nav>
       <main id="workspace" className="dashboard-content" ref={main} tabIndex={-1} aria-label={panes ? page : 'Sign in'}>
         {panes ? pages.map(item => <div key={item} hidden={item !== page}>{panes[item]}</div>) : signedOut}

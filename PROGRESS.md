@@ -259,3 +259,9 @@ The token strip uses evenly sized, rounded tabs, a deeper background, and a sele
 ### Monitor feed grouping · 2026-12-04
 
 Trends are spaced as individual messages with subtle backgrounds and timestamps beside their titles. TypeScript, all 63 tests, and the production build passed. Isolated Chrome verified desktop and mobile spacing, newest-at-bottom scrolling, Jump to latest, and the trend's assisted deployment action with mocked data.
+
+### Wallet, chart and Activity refinements · 2026-12-04
+
+Wallet separates execution wallet funding from withdrawals and puts the Solana Devnet deposit instructions beside the public address and refresh controls. Static Discord and Telegram marks sit above the desktop beta label. Holdings has a taller chart with the usage hint beside its header. Activity aligns both histories at the bottom of the desktop workspace, with separate scroll regions for receipts and wallet movements. Recent trends now scrolls within the trend feed and keeps the requested entry in view during count updates.
+
+`npm run typecheck`, `npm test` (63 tests in 14 files), and `npm run build` passed. The existing Vite chunk warning remains. Isolated Chrome verified the Wallet copy action, both icons, chart height and controls, independent scrolling with 16 wallet movements and 17 saved trades, and repeated jumps to the same older trend across an update. The check used mocked transactions and broadcast nothing.

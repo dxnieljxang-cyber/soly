@@ -8,8 +8,16 @@ const clockTime = new Intl.DateTimeFormat(undefined, { timeStyle: 'medium' })
 const countFormat = new Intl.NumberFormat('en-US')
 const ACTIVITY_PAGE_SIZE = 24
 const optionalNumber = (value: string) => value === '' ? null : Number(value)
+const nearLatest = (feed: HTMLDivElement) => feed.scrollHeight - feed.clientHeight - feed.scrollTop <= 24
 
-function UpwardFeed({ label, children, loadOlder }: { label: string; children: ReactNode; loadOlder?: () => void }) {
+interface FeedJump { id: string }
+
+function UpwardFeed({ label, children, loadOlder, jump }: {
+  label: string
+  children: ReactNode
+  loadOlder?: () => void
+  jump?: FeedJump
+}) {
   const viewport = useRef<HTMLDivElement>(null)
   const followLatest = useRef(true)
   const prependAnchor = useRef<number>(undefined)
@@ -42,11 +50,20 @@ function UpwardFeed({ label, children, loadOlder }: { label: string; children: R
     }
   }, [children])
 
+  useLayoutEffect(() => {
+    const feed = viewport.current
+    const target = jump && document.getElementById(jump.id)
+    if (!feed?.clientHeight || !target || !feed.contains(target)) return
+    feed.scrollTop += target.getBoundingClientRect().top - feed.getBoundingClientRect().top - 8
+    followLatest.current = nearLatest(feed)
+    setShowJump(!followLatest.current)
+  }, [jump])
+
   return <div className="feed-frame">
     <div className="feed-viewport" ref={viewport} tabIndex={0} role="region" aria-label={label} onScroll={event => {
       const feed = event.currentTarget
       if (feed.clientHeight === 0) return
-      followLatest.current = feed.scrollHeight - feed.clientHeight - feed.scrollTop <= 24
+      followLatest.current = nearLatest(feed)
       setShowJump(!followLatest.current)
       if (loadOlder && feed.scrollTop <= 32 && !followLatest.current && prependAnchor.current === undefined) {
         prependAnchor.current = feed.scrollHeight - feed.scrollTop
@@ -98,13 +115,11 @@ export function TrendMonitor({ monitor, filters, setFilters, onDeploy, deploymen
   deploymentBusy: boolean
 }) {
   const snapshot = useSyncExternalStore(monitor.subscribe, monitor.snapshot, monitor.snapshot)
-  const [recent, setRecent] = useState('')
+  const [jump, setJump] = useState<FeedJump>()
   const trends = filterTrends(snapshot.trends, filters, snapshot.asOf)
-  const selected = trends.some(trend => trend.id === recent) ? recent : ''
 
   function jumpToTrend(id: string) {
-    setRecent(id)
-    if (id) document.getElementById(`trend-${id}`)?.scrollIntoView({ block: 'nearest' })
+    if (id) setJump({ id: `trend-${id}` })
   }
 
   return (
@@ -118,12 +133,12 @@ export function TrendMonitor({ monitor, filters, setFilters, onDeploy, deploymen
       <TrendFilterFields filters={filters} setFilters={setFilters} />
       <div className="monitor-tools">
         <p className="feed-count">{trends.length} of {snapshot.trends.length} trends</p>
-        <label>Recent trends <select value={selected} onChange={event => jumpToTrend(event.target.value)}>
+        <label>Recent trends <select value="" onChange={event => jumpToTrend(event.target.value)}>
           <option value="">Jump to a trend</option>
           {trends.map(trend => <option key={trend.id} value={trend.id}>{trend.title}</option>)}
         </select></label>
       </div>
-      <UpwardFeed label="Trends feed">
+      <UpwardFeed label="Trends feed" jump={jump}>
         {trends.length === 0 ? <p>No trends match these filters.</p> : <ol className="trend-list">{[...trends].reverse().map(trend => {
           const growth = growthPercent(trend)
           return (

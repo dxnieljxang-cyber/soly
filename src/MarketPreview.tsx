@@ -1,4 +1,4 @@
-import { useCallback, useSyncExternalStore, type ReactNode } from 'react'
+import { useCallback, useId, useSyncExternalStore, type ReactNode } from 'react'
 import { CompactNumber } from './CompactNumber'
 import { PriceChart } from './PriceChart'
 import { formatTokens, priceInSol } from './core/market/curve'
@@ -23,14 +23,18 @@ export function MarketPreview({ market, ticker, children }: { market: string; ti
   const subscribe = useCallback((listener: () => void) => sessionMarkets.subscribe(market, listener), [market])
   const read = useCallback(() => sessionMarkets.snapshot(market), [market])
   const snapshot = useSyncExternalStore(subscribe, read, () => null)
+  const chartHelpId = useId()
   return (
     <div className="trade-grid">
       <section className="market-panel" aria-labelledby="market-preview-title">
         <header className="chart-heading">
-          <h4 id="market-preview-title">Price chart</h4>
+          <div className="chart-title">
+            <h4 id="market-preview-title">Price chart</h4>
+            <span id={chartHelpId}>Scroll to zoom, drag to pan, or hover for candle values.</span>
+          </div>
           {snapshot?.graduatedAt != null && <span className="bond-status" role="status">Bond graduated</span>}
         </header>
-        {snapshot ? <PriceChart key={market} candles={snapshot.candles} /> : <p>Waiting for market data.</p>}
+        {snapshot ? <PriceChart key={market} candles={snapshot.candles} helpId={chartHelpId} /> : <p>Waiting for market data.</p>}
       </section>
       {children}
       {snapshot && <MarketDetails market={market} ticker={ticker} snapshot={snapshot} />}

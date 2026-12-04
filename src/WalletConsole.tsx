@@ -205,6 +205,7 @@ function AccountWallets({
   const [balanceError, setBalanceError] = useState('')
   const [historyError, setHistoryError] = useState('')
   const [notice, setNotice] = useState('')
+  const [depositNotice, setDepositNotice] = useState('')
   const [developerNotice, setDeveloperNotice] = useState('')
   const [signature, setSignature] = useState('')
   const [pending, setPending] = useState(false)
@@ -313,7 +314,7 @@ function AccountWallets({
     return () => window.clearInterval(timer)
   }, [session])
 
-  async function copyAddress(value: string, report = setNotice) {
+  async function copyAddress(value: string, report: (message: string) => void) {
     try {
       await navigator.clipboard.writeText(value)
       report('Public address copied.')
@@ -424,23 +425,35 @@ function AccountWallets({
         <span className="wallet-label">Wallet</span><span className="wallet-balance">{balances ? <><CompactNumber value={formatSol(balances.execution)} /> SOL</> : 'Balance unavailable'}</span>
       </summary>
       <section className="wallet-sheet" aria-labelledby="wallet-title">
-        <h2 id="wallet-title">Wallet</h2>
-        <p>{DEVNET_WARNING}</p>
-        <p>Signed in as <code>{account.owner}</code> <button type="button" onClick={disconnect}>Disconnect</button></p>
-        <h3>Execution wallet</h3>
-        <p><a href={devnetExplorer('address', executionAddress)} target="_blank" rel="noreferrer">{executionAddress}</a></p>
-        <button type="button" onClick={() => copyAddress(executionAddress)}>Copy execution address</button>
-        <p>To deposit, switch Phantom to Solana Devnet and send devnet SOL to this address. Then refresh to load the confirmed deposit.</p>
-        <p><button type="button" disabled={refreshing} onClick={refresh}>Refresh balance</button></p>
-        {balanceError && <p role="status">{balanceError}</p>}
-        <form onSubmit={submitWithdrawal}>
+        <header className="wallet-sheet-header">
+          <h2 id="wallet-title">Wallet</h2>
+          <button type="button" onClick={disconnect}>Disconnect</button>
+        </header>
+        <section className="wallet-section" aria-labelledby="execution-wallet-title">
+          <h3 id="execution-wallet-title">Execution wallet</h3>
+          <p className="wallet-deposit-title">Deposit test SOL</p>
+          <p>In Phantom, select <strong>Solana Devnet</strong> and send test SOL to the address below. After the transfer confirms, select <strong>Refresh balance</strong>.</p>
+          <a className="wallet-deposit-address" href={devnetExplorer('address', executionAddress)} target="_blank" rel="noreferrer">{executionAddress}</a>
+          <div className="wallet-actions">
+            <button type="button" className="button-primary" onClick={() => copyAddress(executionAddress, setDepositNotice)}>Copy execution address</button>
+            <button type="button" disabled={refreshing} onClick={refresh}>Refresh balance</button>
+          </div>
+          {depositNotice && <p role="status">{depositNotice}</p>}
+          {balanceError && <p role="status">{balanceError}</p>}
+          <p className="wallet-note">{DEVNET_WARNING}</p>
+        </section>
+        <form className="wallet-section wallet-withdrawal" onSubmit={submitWithdrawal}>
           <h3>Withdraw devnet SOL</h3>
-          <p><label>Destination address <input required value={destination} onChange={event => setDestination(event.target.value)} disabled={pending} /></label></p>
-          <p><label>Amount in SOL <input required inputMode="decimal" placeholder="0.01" value={amount} onChange={event => setAmount(event.target.value)} disabled={pending} /></label></p>
-          <button type="submit" className="button-primary" disabled={pending}>Withdraw from execution wallet</button>
+          <label>Destination address <input required value={destination} onChange={event => setDestination(event.target.value)} disabled={pending} /></label>
+          <label>Amount in SOL <input required inputMode="decimal" placeholder="0.01" value={amount} onChange={event => setAmount(event.target.value)} disabled={pending} /></label>
+          <button type="submit" disabled={pending}>Withdraw from execution wallet</button>
+          {notice && <p role="status">{notice}</p>}
+          {signature && <p><a href={devnetExplorer('tx', signature)} target="_blank" rel="noreferrer">View withdrawal on devnet Explorer</a></p>}
         </form>
-        {notice && <p role="status">{notice}</p>}
-        {signature && <p><a href={devnetExplorer('tx', signature)} target="_blank" rel="noreferrer">View withdrawal on devnet Explorer</a></p>}
+        <footer className="wallet-account">
+          <span>Phantom account</span>
+          <code>{account.owner}</code>
+        </footer>
       </section>
     </details>
   )
